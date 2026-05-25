@@ -831,7 +831,7 @@ const KB_DEFAULTS = () => ({
   settings: {
     brands: {
       g2g:       { igHandle: "@g2g_global",    voice: "marketplace-trust + GLEO + Mia recurring character", palette: "G2G purple + accent gold", audience: "Loyal G2G community + recurring fans of Mia / GLEO" },
-      g2g_id:    { igHandle: "@g2g_indonesia", voice: "Bahasa-leaning gamer-trust · MLBB / FF / Genshin SEA · DANA-OVO-GoPay-native", palette: "G2G ID cyan + warm white", audience: "Indonesian gamer community — MLBB / FF / PUBGM / Genshin SEA · DANA/OVO/GoPay payers" },
+      g2g_id:    { igHandle: "@g2g_indonesia", voice: "Bahasa-leaning gamer-trust · @Gaby ambassador-led · MLBB / FF / Genshin SEA · DANA-OVO-GoPay-native", palette: "G2G ID cyan + warm white", audience: "Indonesian gamer community — MLBB / FF / PUBGM / Genshin SEA · DANA/OVO/GoPay payers · fans of @Gaby" },
       offgamers: { igHandle: "@offgamers",     voice: "gaming meme + flash deal + game-launch news", palette: "OffGamers orange + slate dark", audience: "OffGamers loyal community + meme-friendly gamer crowd" },
     },
     dataSources: {
@@ -848,8 +848,17 @@ const KB_DEFAULTS = () => ({
     },
     aiBehavior: {
       castMix: {
-        "@Mia":    1.0, "@Aluna":  1.0, "@Gaby":   1.0, "@Dave":   1.0,
-        "@Mia ID": 1.0, "@GLEO":   1.0, "@ORC-01 + @ORC-02": 1.0,
+        // G2G global — Mia is the main character; Mia + Gaby collab on Entertainment/Promo
+        "@Mia":              1.0,
+        "@Mia + @Gaby":      1.0,
+        // G2G Indonesia — Gaby is the AI ambassador / main character; Mia visits as collab
+        "@Gaby":             1.0,
+        "@Gaby + @Mia":      1.0,
+        // Shared / supporting cast — used across brands as needed
+        "@Dave":             1.0,
+        // Mascot leads — fixed by brand pillar
+        "@GLEO":             1.0,
+        "@ORC-01 + @ORC-02": 1.0,
       },
       pillarTargets: { Informative: 30, Entertainment: 25, Promotional: 20, Educational: 10, Brand: 10, News: 5 },
       rotation: "balanced", // "low" | "balanced" | "high"
@@ -1359,7 +1368,7 @@ const _SLOTS_G2G_ID = [
   { code: "THU_2", day: "Thu", pillar: "Informative",   format: "Video",  intent: "Honor of Kings SEA primer",    route: "video" },
   { code: "FRI_1", day: "Fri", pillar: "Promotional",   format: "STATIC", intent: "Payday-night flash promo",     route: "canva" },
   { code: "FRI_2", day: "Fri", pillar: "Educational",   format: "Video",  intent: "Account safety · Gamer Protect", route: "video" },
-  { code: "SAT",   day: "Sat", pillar: "Brand",         format: "Video",  intent: "Mia ID — community feel",      route: "video" },
+  { code: "SAT",   day: "Sat", pillar: "Brand",         format: "Video",  intent: "Gaby — community feel",        route: "video" },
   { code: "SUN",   day: "Sun", pillar: "Brand",         format: "Video",  intent: "Weekly recap + Bahasa CTA",    route: "video" },
 ];
 const _SLOTS_OG = [
@@ -1905,6 +1914,8 @@ const state = {
     briefs: {},            // { variantKey: briefObj } — cached generated briefs
     shipLog: [],           // [{ts, day, platform, ideaId, title, status, brief}]
     pendingShips: {},      // { variantKey: timeoutId } — 30s cancel windows
+    recentIdeas: {},       // { slotCode: [ideaId, ...] } — last 2 ideas shown per slot, so refresh forces a new pick
+    recentCasts: {},       // { slotCode: [castName, ...] } — last 2 casts shown per slot, so refresh forces a new cast
   },
   // ── Diagnostics ring buffer ───────────────────────────────────────────────
   // Cap at 50 entries to keep memory bounded. Surfaced in #/diagnostic view.
@@ -3347,14 +3358,19 @@ function shipBayAutoPickIdea(slotCode) {
   });
   // Safety net — if rules killed everything, fall back to the full list
   if (!filtered.length) filtered = list;
-  if (filtered.length === 1) return filtered[0].id;
+  // Exclude recently-picked ideas for this slot — forces refresh to swap to a new idea.
+  // If the pool is exhausted (more refreshes than ideas), reset and start over.
+  const recent = (state.shipBay.recentIdeas && state.shipBay.recentIdeas[slotCode]) || [];
+  let pool = filtered.filter(idea => !recent.includes(idea.id));
+  if (!pool.length) pool = filtered.slice();
+  if (pool.length === 1) return pool[0].id;
   try {
     const liveCtx = (typeof shipBayLiveContext === "function") ? shipBayLiveContext() : null;
     const drop = liveCtx && liveCtx.hotDrop;
     if (drop && drop.title) {
       const dropWords = String(drop.title).toLowerCase().split(/[^a-z0-9]+/i).filter(w => w.length >= 4);
       if (dropWords.length) {
-        const matched = filtered.find(idea => {
+        const matched = pool.find(idea => {
           const hay = ((idea.title || "") + " " + (idea.hook || "") + " " + (idea.product || "")).toLowerCase();
           return dropWords.some(w => hay.includes(w));
         });
@@ -3365,7 +3381,7 @@ function shipBayAutoPickIdea(slotCode) {
   const dayIdx = new Date().getDay();
   const salt = (state.shipBayRefreshTs || 0);
   const seed = shipBayHash(slotCode + "::" + dayIdx + "::" + salt);
-  return filtered[seed % filtered.length].id;
+  return pool[seed % pool.length].id;
 }
 function shipBaySwitchTab(t) {
   state.shipBay.tab = t;
@@ -3425,15 +3441,57 @@ function shipBayToggleBrief(slotCode, ideaId, platformId) {
 }
 function shipBayRefreshBrief(slotCode, ideaId, platformId) {
   // Bump the rotation salt so cast / hook / variant pick all SHIFT to a new
-  // combination on refresh — not just rebuild the same Mia talking-head copy.
+  // combination on refresh — not just rebuild the same copy.
   state.shipBayRefreshTs = Date.now();
-  const key = shipBayVariantKey(slotCode, ideaId, platformId);
-  state.shipBay.briefs[key] = buildShipBayBrief(slotCode, ideaId, platformId, /*reshuffle*/true);
-  // Silent tracking — KB learns from refresh patterns (favours rotating-heavy briefs)
+
+  // Push current idea into recentIdeas — the next pick will exclude it,
+  // guaranteeing a NEW idea (until the pool is exhausted, then it resets).
+  if (!state.shipBay.recentIdeas) state.shipBay.recentIdeas = {};
+  if (!state.shipBay.recentIdeas[slotCode]) state.shipBay.recentIdeas[slotCode] = [];
+  if (!state.shipBay.recentIdeas[slotCode].includes(ideaId)) {
+    state.shipBay.recentIdeas[slotCode].unshift(ideaId);
+  }
+  // Remember last 2 ideas — so refresh always swaps but the slot's full library cycles
+  if (state.shipBay.recentIdeas[slotCode].length > 2) {
+    state.shipBay.recentIdeas[slotCode].length = 2;
+  }
+
+  // Push current cast into recentCasts so cast also flips on refresh
+  if (!state.shipBay.recentCasts) state.shipBay.recentCasts = {};
+  if (!state.shipBay.recentCasts[slotCode]) state.shipBay.recentCasts[slotCode] = [];
+  try {
+    const slot = SLOTS.find(s => s.code === slotCode);
+    const idea = (IDEAS[slotCode] || []).find(i => i.id === ideaId);
+    if (slot && idea) {
+      const currentCast = shipBayCastFor(slot, idea, { id: platformId });
+      // store the short key form (e.g. "@Mia", "@Mia + @Gaby") not the full wrapped string
+      const shortKey = currentCast.split(" (")[0];
+      if (!state.shipBay.recentCasts[slotCode].includes(shortKey)) {
+        state.shipBay.recentCasts[slotCode].unshift(shortKey);
+      }
+      if (state.shipBay.recentCasts[slotCode].length > 2) {
+        state.shipBay.recentCasts[slotCode].length = 2;
+      }
+    }
+  } catch(e) {}
+
+  // Clear ALL cached briefs for this slot across all platforms — forces full rebuild
+  // with the new master idea + new cast on every variant card.
+  Object.keys(state.shipBay.briefs).forEach(k => {
+    if (k.startsWith(slotCode + "::")) delete state.shipBay.briefs[k];
+  });
+  Object.keys(state.shipBay.expanded).forEach(k => {
+    if (k.startsWith(slotCode + "::")) {
+      // Keep the variant expanded — but under the NEW ideaId after the master pick
+      delete state.shipBay.expanded[k];
+    }
+  });
+
+  // Silent tracking — KB learns from refresh patterns
   try { kbLogInteraction("refresh", { slotCode, ideaId, platformId }); } catch(e) {}
   renderMain();
   audit("brief.regenerated", { platform: platformId });
-  toast("Brief refreshed · live signals re-pulled · " + platformId.toUpperCase(), "ok");
+  toast("Brief refreshed · new idea + new cast · " + platformId.toUpperCase(), "ok");
 }
 /* Capture user reaction on a Ship Bay variant card. 👍 = surface this cast/hook
    more · 👎 (with optional note) = surface less + learn what to avoid. */
@@ -3483,54 +3541,38 @@ function shipBayHash(s) {
 }
 function shipBayCastFor(slot, idea, platform) {
   // Cast roster — humans pair with humans, mascots pair with mascots.
-  // Rotate cast deterministically by (slot, idea, refresh tick, brand)
-  // so cards don't all default to Mia talking-head.
-  const humansGlobal = ["@Mia", "@Aluna", "@Gaby", "@Dave"];
-  const humansIndo   = ["@Mia ID", "@Aluna", "@Gaby"]; // Mia ID = localized lead for @g2g_indonesia
+  // Brand → main character mapping:
+  //   G2G GLOBAL  : @Mia leads. Collabs with @Gaby on Entertainment / Promo.
+  //   G2G ID      : @Gaby leads (she's the AI ambassador for @g2g_indonesia).
+  //                 Collabs with @Mia visiting from global.
+  //   OFFGAMERS   : No fixed lead. @Mia, @Gaby, @Dave rotate freely.
+  //                 @ORC-01 + @ORC-02 mascots cover Brand pillar.
+  //
+  // Aluna and Gaby are the same person (full name Aluna Gabriella) — we just
+  // call her Gaby in all cast strings.
+
   // Brand pillar → mascot lead (G2G + G2G ID use GLEO, OG uses ORC twins)
   if (slot.pillar === "Brand" || slot.pillar === "Brand/Community") {
     if (CURRENT_BRAND === "offgamers") return "@ORC-01 + @ORC-02 (alternating solo cuts)";
     return "@GLEO (solo, hero shots)";
   }
-  // Explicit `mia:true` flag = strong preference for Mia, BUT honors KB cast weight.
-  // When Lina down-weights Mia (sliders) or 👎s her enough, the variant rotates
-  // through the rest of the roster instead of forcing Mia again and again.
-  if (idea.mia) {
-    const miaName = (CURRENT_BRAND === "g2g_id") ? "@Mia ID" : "@Mia";
-    let miaWeight = 1.0;
-    try { miaWeight = kbCastWeight(miaName); } catch(e) {}
-    if (miaWeight >= 0.7) {
-      if (CURRENT_BRAND === "g2g_id") return "@Mia ID (solo, talking-head, Bahasa-led)";
-      return "@Mia (solo, talking-head/reaction)";
-    }
-    // miaWeight < 0.7 → fall through to weighted rotation below
+
+  const isIndo = CURRENT_BRAND === "g2g_id";
+  const isOG   = CURRENT_BRAND === "offgamers";
+
+  // Brand → (leadCast, collabCast) for who anchors the rotation
+  let leadCast, collabCast;
+  if (isIndo) {
+    leadCast   = "@Gaby";
+    collabCast = "@Gaby + @Mia";   // Gaby is the local face, Mia visits
+  } else {
+    // G2G global AND OffGamers default to Mia-led
+    // (OG: she's now allowed; G2G: she's been the recurring character all along)
+    leadCast   = "@Mia";
+    collabCast = "@Mia + @Gaby";
   }
-  // Pick from the brand's human roster, rotated by slot+idea+refresh.
-  // KB-aware: skip casts blocked by user rules, weight by kbCastWeight
-  // (combines explicit slider mix + auto-learning from thumbs-down).
-  const baseRoster = (CURRENT_BRAND === "g2g_id") ? humansIndo : humansGlobal;
-  const today = (typeof currentDay === "function") ? currentDay() : "";
-  // Filter out rule-blocked casts for this context
-  let roster = baseRoster.filter(cast => {
-    try {
-      return !kbRuleBlocks({ cast, slotCode: slot.code, day: today, brand: CURRENT_BRAND, pillar: slot.pillar });
-    } catch(e) { return true; }
-  });
-  // Apply weights — repeat each cast (weight*10 floored) times in a weighted pool.
-  // Zero-weight casts disappear, high-weight casts appear more often in rotation.
-  let pool = [];
-  for (const cast of roster) {
-    let w = 1.0;
-    try { w = kbCastWeight(cast); } catch(e) {}
-    const reps = Math.max(0, Math.round(w * 10));
-    for (let i = 0; i < reps; i++) pool.push(cast);
-  }
-  // Safety net — if all filters/weights left an empty pool, fall back to the raw roster
-  if (!pool.length) pool = baseRoster.slice();
-  const salt = (state.shipBayRefreshTs || 0);
-  const seed = shipBayHash((slot.code || "") + "::" + (idea.id || "") + "::" + salt + "::" + CURRENT_BRAND);
-  const pick = pool[seed % pool.length];
-  // Tone tag per pillar — keeps the same hostname feeling different across slots
+
+  // Tone tag per pillar — same host can feel different across slot types
   const toneByPillar = {
     Informative:   "friend-explaining tone",
     Educational:   "calm storyteller tone",
@@ -3540,7 +3582,77 @@ function shipBayCastFor(slot, idea, platform) {
     Affiliate:     "collab energy with the creator's voice",
   };
   const tone = toneByPillar[slot.pillar] || "natural delivery";
-  return `${pick} (solo, ${tone})`;
+
+  // Helper that wraps a cast pick in the right structural label
+  function wrap(pick) {
+    if (pick.includes(" + ")) {
+      return `${pick} (collab, ${tone} · banter + split-screen cuts)`;
+    }
+    if (isIndo && pick === "@Gaby") return `${pick} (solo, talking-head, Bahasa-led · ${tone})`;
+    if (pick === "@Mia")            return `${pick} (solo, talking-head/reaction · ${tone})`;
+    return `${pick} (solo, ${tone})`;
+  }
+
+  // Build the brand's cast roster — lead + collab always present, plus
+  // the other casts as occasional variety picks.
+  const otherCasts = isIndo
+    ? ["@Mia", "@Dave"]       // for G2G ID: Mia and Dave appear rarely
+    : isOG
+      ? ["@Gaby", "@Dave"]    // for OG: Gaby and Dave appear rarely
+      : ["@Gaby", "@Dave"];   // for G2G global: Gaby and Dave appear rarely
+  const baseRoster = [leadCast, collabCast, ...otherCasts];
+
+  const today = (typeof currentDay === "function") ? currentDay() : "";
+
+  // Filter out rule-blocked casts (negative rules from Knowledge Base)
+  let roster = baseRoster.filter(cast => {
+    try {
+      const castShort = cast.split(" ")[0];
+      return !kbRuleBlocks({ cast: castShort, slotCode: slot.code, day: today, brand: CURRENT_BRAND, pillar: slot.pillar });
+    } catch(e) { return true; }
+  });
+
+  // Exclude casts recently shown for THIS slot — guarantees refresh swaps the cast
+  const recent = (state.shipBay.recentCasts && state.shipBay.recentCasts[slot.code]) || [];
+  let filtered = roster.filter(c => !recent.includes(c));
+  if (!filtered.length) filtered = roster.slice(); // pool exhausted, reset
+
+  // mia:true flag = "use the brand's lead character".
+  // Honors kbCastWeight + rule filter. For G2G global the lead is Mia;
+  // for G2G ID the lead is Gaby; for OG the lead is Mia.
+  if (idea.mia) {
+    let leadWeight = 1.0;
+    try { leadWeight = kbCastWeight(leadCast); } catch(e) {}
+    if (leadWeight >= 0.7 && filtered.includes(leadCast)) {
+      // 30% chance to flip to the brand's collab variant on Entertainment / Promo pillars
+      const collabSeed = shipBayHash(slot.code + "::" + idea.id + "::" + (state.shipBayRefreshTs || 0) + "::collab");
+      const collabPillars = ["Entertainment", "Promotional"];
+      if (collabPillars.includes(slot.pillar) && (collabSeed % 10) < 3 && filtered.includes(collabCast)) {
+        return wrap(collabCast);
+      }
+      return wrap(leadCast);
+    }
+    // lead weight too low → fall through to weighted rotation
+  }
+
+  // Weighted pool — KB castMix + auto-down-weight + brand-specific lead boost.
+  let pool = [];
+  for (const cast of filtered) {
+    let w = 1.0;
+    try { w = kbCastWeight(cast); } catch(e) {}
+    // Every brand has a "lead" character that gets boosted (Mia for G2G/OG, Gaby for G2G ID)
+    if (cast === leadCast)        w *= 3.0;   // lead dominates rotation
+    else if (cast === collabCast) w *= 1.8;   // collab is the second most common
+    // others stay at base weight = rare appearance for variety
+    const reps = Math.max(0, Math.round(w * 10));
+    for (let i = 0; i < reps; i++) pool.push(cast);
+  }
+  if (!pool.length) pool = filtered.slice();
+
+  const salt = (state.shipBayRefreshTs || 0);
+  const seed = shipBayHash((slot.code || "") + "::" + (idea.id || "") + "::" + salt + "::" + CURRENT_BRAND);
+  const pick = pool[seed % pool.length];
+  return wrap(pick);
 }
 function shipBayDurationFor(slot, platform) {
   if (slot.format === "STATIC") return "1 panel";
@@ -3811,14 +3923,37 @@ function shipBayBriefAsText(brief) {
   return lines.join("\n");
 }
 /* ── SHIP MECHANICS ─────────────────────────────────────────────────────── */
+/* Honest scope: this dashboard cannot directly call Higgsfield's API.
+   What it CAN do is package the brief and hand it to Cowork mode, where the
+   420 / higgsfield-film-execution skills take over Chrome and do the
+   stills → animation → stitch pipeline. The Ship button therefore:
+     1. Formats the brief as a 420-compatible storyboard
+     2. Copies it to the clipboard
+     3. If Cowork's window.sendPrompt bridge exists, fires the prompt directly
+     4. Logs the ship to the shipLog and shows clear next-step instructions */
 function shipBayShip(slotCode, ideaId, platformId) {
   const key = shipBayVariantKey(slotCode, ideaId, platformId);
   const brief = state.shipBay.briefs[key];
   if (!brief || brief.blocked) { toast("Brief not ready or platform blocked", "bad"); return; }
   if (state.shipBay.pendingShips[key]) { toast("Already queued — wait or cancel first", "warn"); return; }
-  const confirmMsg = `Ship "${brief.idea.title}" (${brief.platform.label}) to Higgsfield?\n\nThis will consume Higgsfield credits. You have 30s to cancel after shipping.`;
-  if (!confirm(confirmMsg)) return;
-  // Push to shipping log immediately with QUEUED status
+
+  // Build the storyboard text that the 420 / higgsfield-film-execution skill expects
+  const storyboard = shipBayBuildHiggsfieldPrompt(brief);
+
+  // Try the Cowork direct-send bridge first (if the dashboard is embedded in
+  // Cowork or Claude Code with a postMessage handler). Otherwise copy to clipboard.
+  let routed = false;
+  if (typeof window.sendPrompt === "function") {
+    try { window.sendPrompt(storyboard); routed = true; }
+    catch (e) { console.error("sendPrompt failed", e); }
+  }
+  if (!routed) {
+    try { navigator.clipboard.writeText(storyboard); }
+    catch (e) { console.error("clipboard write failed", e); }
+  }
+
+  // Log the ship immediately as "shipped" (the dashboard's job is done once the
+  // brief is in clipboard / sent to Cowork; the actual Higgsfield run happens there).
   const logEntry = {
     ts: new Date().toISOString(),
     day: brief.slot.day,
@@ -3827,20 +3962,22 @@ function shipBayShip(slotCode, ideaId, platformId) {
     platformId: brief.platform.id,
     ideaId: brief.idea.id,
     title: brief.idea.title,
-    status: "queued",
+    status: routed ? "sent-to-cowork" : "copied-to-clipboard",
     key,
   };
   state.shipBay.shipLog.unshift(logEntry);
-  // 30-second cancel window
-  const timeoutId = setTimeout(() => {
-    delete state.shipBay.pendingShips[key];
-    shipBayFire(key, brief);
-  }, 30000);
-  state.shipBay.pendingShips[key] = timeoutId;
-  audit("ship.queued", { platform: brief.platform.label, briefKey: key });
-  toast(`Queued · ${brief.platform.label} · 30s to cancel`, "ok");
+  audit("ship.routed", { platform: brief.platform.label, briefKey: key, routed });
+
+  if (routed) {
+    toast(`🚀 Sent to Cowork · ${brief.platform.label} · production starting`, "ok");
+  } else {
+    // Show the prominent next-step modal
+    shipBayShowCoworkInstructions(brief);
+  }
   renderMain();
 }
+/* The shipBayCancelShip + 30s window logic is kept around in case Lina later
+   wires up a real Higgsfield API endpoint. For now it's not used by shipBayShip. */
 function shipBayCancelShip(key) {
   const tid = state.shipBay.pendingShips[key];
   if (!tid) return;
@@ -3852,23 +3989,75 @@ function shipBayCancelShip(key) {
   toast("Ship cancelled · credits saved", "ok");
   renderMain();
 }
-function shipBayFire(key, brief) {
-  const briefText = shipBayBriefAsText(brief);
-  const entry = state.shipBay.shipLog.find(e => e.key === key && e.status === "queued");
-  if (entry) entry.status = "shipped";
-  // Cowork bridge: sendPrompt fires higgsfield-film-execution skill in chat
-  const prompt = `execute brief on higgsfield\n\n${briefText}`;
-  if (typeof window.sendPrompt === "function") {
-    try { window.sendPrompt(prompt); }
-    catch (e) { console.error("sendPrompt failed", e); }
-  } else {
-    // Fallback: copy to clipboard so user can paste into Cowork chat
-    try {
-      navigator.clipboard.writeText(prompt);
-      toast(`📋 Brief copied · paste into Cowork chat to execute`, "ok");
-    } catch (e) { /* ignore */ }
-  }
-  renderMain();
+/* Formats the brief as the storyboard block the 420 skill expects when Lina
+   types "puff puff pass" into Cowork chat. Mirrors the ad-brief-v3.jsx output. */
+function shipBayBuildHiggsfieldPrompt(brief) {
+  const lines = [];
+  lines.push(`# 🎬 Ship Bay → Higgsfield brief`);
+  lines.push(``);
+  lines.push(`**Brand:** ${(BRANDS_META[CURRENT_BRAND] && BRANDS_META[CURRENT_BRAND].name) || CURRENT_BRAND}`);
+  lines.push(`**Slot:** ${brief.slot.code} · ${brief.slot.day} · ${brief.slot.pillar} · ${brief.slot.format}`);
+  lines.push(`**Platform:** ${brief.platform.label}  ·  **Duration:** ${brief.duration || brief.platform.default_duration}`);
+  lines.push(`**Idea:** ${brief.idea.title}`);
+  lines.push(`**Hook:** ${brief.idea.hook || ""}`);
+  lines.push(`**Cast:** ${brief.cast || "—"}`);
+  lines.push(``);
+  lines.push(`## Scene plan`);
+  lines.push(brief.hook_style || "—");
+  lines.push(``);
+  lines.push(`## Structure`);
+  lines.push(brief.structure || "—");
+  lines.push(``);
+  lines.push(`## Audio`);
+  lines.push(brief.audio || "—");
+  lines.push(``);
+  lines.push(`## CTA`);
+  lines.push(brief.cta || brief.idea.cta || "—");
+  lines.push(``);
+  lines.push(`## Caption`);
+  lines.push(brief.caption || "—");
+  lines.push(``);
+  lines.push(`---`);
+  lines.push(`Trigger word: **puff puff pass**`);
+  return lines.join("\n");
+}
+/* Bottom-of-screen modal explaining the Cowork → 420 handoff. Closes on click outside. */
+function shipBayShowCoworkInstructions(brief) {
+  // Remove any existing modal first
+  const existing = document.getElementById("shipbay-cowork-modal");
+  if (existing) existing.remove();
+  const modal = document.createElement("div");
+  modal.id = "shipbay-cowork-modal";
+  modal.style.cssText = "position:fixed;inset:0;background:rgba(0,0,0,.65);z-index:9999;display:flex;align-items:center;justify-content:center;padding:24px;";
+  modal.innerHTML = `
+    <div style="max-width:560px;background:var(--bg,#1a1d2e);border:1px solid var(--accent,#7c5cff);border-radius:12px;padding:24px;color:var(--text,#fff);box-shadow:0 12px 48px rgba(0,0,0,.5);">
+      <div style="display:flex;align-items:center;gap:10px;margin-bottom:12px">
+        <span style="font-size:28px">📋</span>
+        <strong style="font-size:18px">Brief copied to clipboard</strong>
+      </div>
+      <div style="background:rgba(255,255,255,.04);border-left:3px solid var(--accent,#7c5cff);padding:10px 12px;border-radius:4px;margin-bottom:14px">
+        <strong>${escapeHtml(brief.idea.title)}</strong>
+        <div class="muted small" style="font-size:11px;margin-top:4px">${escapeHtml(brief.platform.label)} · ${escapeHtml(brief.cast || "")}</div>
+      </div>
+      <div style="font-size:13px;line-height:1.6;margin-bottom:14px">
+        This dashboard isn't connected to Higgsfield directly — it hands briefs off to <strong>Cowork mode</strong>, which has the Higgsfield + Kling + Canva pipeline wired up via the <code style="background:rgba(255,255,255,.06);padding:1px 6px;border-radius:3px">420</code> skill.
+      </div>
+      <div style="background:rgba(124,92,255,.08);border:1px solid var(--accent,#7c5cff);border-radius:6px;padding:12px;margin-bottom:14px">
+        <strong style="font-size:12px;text-transform:uppercase;letter-spacing:.5px">To start production:</strong>
+        <ol style="margin:8px 0 0 18px;padding:0;font-size:13px;line-height:1.7">
+          <li>Open Cowork mode (you're probably in it already)</li>
+          <li>Paste into chat (<code>Cmd+V</code> / <code>Ctrl+V</code>)</li>
+          <li>Type <code style="background:rgba(255,255,255,.1);padding:1px 6px;border-radius:3px">puff puff pass</code></li>
+        </ol>
+        <div class="muted small" style="margin-top:8px;font-size:11px;line-height:1.5">Claude will then take over Chrome, generate stills in Higgsfield, animate via Kling, upload to Canva, and deliver an MP4 — fully automated, no further approval needed.</div>
+      </div>
+      <div style="display:flex;gap:8px;justify-content:flex-end">
+        <button class="btn ghost small" onclick="document.getElementById('shipbay-cowork-modal').remove()">Got it</button>
+      </div>
+    </div>
+  `;
+  modal.addEventListener("click", (e) => { if (e.target === modal) modal.remove(); });
+  document.body.appendChild(modal);
 }
 /* ── RENDER FUNCTIONS ───────────────────────────────────────────────────── */
 /* ── LEVERAGE RECOMMENDATION ─────────────────────────────────────────────
@@ -4750,7 +4939,7 @@ function generateSeedancePrompt(brief) {
     `Topic: ${brief.topic}`, `Audience: ${brief.audience || "—"}`,
     `Tone archetype: ${arch.tone} · Palette: ${arch.palette} · Pacing: ${arch.pacing}`,
     `Target duration: ~${targetSeconds}s · Shots: ${shotCount}`,
-    `${brief.mia ? "🌟 Mia (recurring brand character) appears in this piece." : ""}`,
+    `${brief.mia ? "🌟 Brand lead character (Mia for G2G/OG, Gaby for G2G ID) appears in this piece." : ""}`,
   ].filter(Boolean).join("\n");
   const sep = "================================================================";
   const full = [header, "", sep, "## SHOT-BY-SHOT EFFECTS TIMELINE", sep, "", shotsSection, "", sep, "## MASTER EFFECTS INVENTORY", sep, "", inventory, "", sep, "## EFFECTS DENSITY MAP", sep, "", densitySection, "", sep, "## ENERGY ARC", sep, "", arcSection, "", sep, "END OF PROMPT"].join("\n");
@@ -5455,7 +5644,7 @@ views.kb = () => {
   if (tab === "rules") {
     body = `<div class="card" style="margin-bottom:14px">
       <strong>Add a rule</strong>
-      <div class="muted small" style="margin:6px 0 10px 0">Write in plain English. Examples: <em>"never Mia on Mondays"</em>, <em>"avoid Promotional on Tuesdays"</em>, <em>"skip Aluna"</em>. Negative phrasing (never / avoid / skip / no) acts as a hard filter on the next brief generation.</div>
+      <div class="muted small" style="margin:6px 0 10px 0">Write in plain English. Examples: <em>"never Dave on Mondays"</em>, <em>"avoid Promotional on Tuesdays"</em>, <em>"skip Gaby solo"</em>. Negative phrasing (never / avoid / skip / no) acts as a hard filter on the next brief generation.</div>
       <div class="row" style="gap:8px;flex-wrap:wrap">
         <input id="kb-new-rule-text" type="text" placeholder="e.g. never @Mia on Mondays" style="flex:1;min-width:240px;padding:8px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.1);border-radius:4px;color:var(--text)"/>
         <select id="kb-new-rule-scope" style="padding:8px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.1);border-radius:4px;color:var(--text)">
