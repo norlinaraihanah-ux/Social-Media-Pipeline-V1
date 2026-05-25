@@ -704,7 +704,7 @@
 <div class="sidebar-scrim" id="sidebar-scrim" aria-hidden="true"></div>
 <div id="offline-banner" class="offline-banner" style="display:none" role="status" aria-live="polite">
   <span class="offline-dot"></span>
-  <span><strong>You're offline.</strong> Live signals + Drop Watch + Trustpilot won't refresh until you're back. Your saved work is safe.</span>
+  <span><strong>You're offline.</strong> Live signals + Drop Watch won't refresh until you're back. Your saved work is safe.</span>
 </div>
 <div class="app">
   <aside class="sidebar" id="sidebar" role="navigation" aria-label="Main navigation">
@@ -2165,24 +2165,7 @@ views.l0a = () => {
       </table>
       <div class="muted small" style="margin-top:10px">📡 Live wiring: Vista Social API → auto-updates on every page load. Live data as of ${RUN_DATE}.</div>
     </div>
-    <div class="card" style="margin-top:14px;border-color:var(--accent-3)">
-      <div class="row"><strong>⭐ Trustpilot daily summary</strong><span class="spacer"></span>
-        <span class="pill info small">Live scan of g2g.com + offgamers.com</span>
-        <span class="pill small" style="background:rgba(255,170,60,.12);border:1px solid rgba(255,170,60,.4);color:#ffd28a;margin-left:6px" title="Numbers shown are fixture data. Real wiring goes through Trustpilot Business API + nightly Gmail summary scrape.">⚠ fixture</span>
-      </div>
-      <div class="grid grid-2" style="margin-top:10px">
-        <div>
-          <div class="aud-label">G2G</div>
-          <div class="value" style="font-size:22px;font-weight:700">4.5 / 5 <span class="muted small" style="font-size:12px">· 142,800 reviews</span></div>
-          <div class="muted small">New today: <strong style="color:var(--text)">+312</strong> reviews · 4★ avg · 2 flagged 1-star (auto-tagged for support)</div>
-        </div>
-        <div>
-          <div class="aud-label">OffGamers</div>
-          <div class="value" style="font-size:22px;font-weight:700">4.7 / 5 <span class="muted small" style="font-size:12px">· 38,420 reviews</span></div>
-          <div class="muted small">New today: <strong style="color:var(--text)">+87</strong> reviews · 4.6★ avg · 0 flagged (clean day)</div>
-        </div>
-      </div>
-      <div class="muted small" style="margin-top:10px">🔌 Wiring: Trustpilot Business API + nightly scrape fallback. Replaces the old PPTX export step from v2.5.</div>`
+    `
 };
 // views.l0b removed — Competitor Watch section scrapped per Lina request
 /* ============================================================
@@ -3146,9 +3129,32 @@ function shipBaySlotsForDay(dayShort) {
   return SLOTS.filter(s => s.day === dayShort);
 }
 function shipBayAutoPickIdea(slotCode) {
-  // Weekly view auto-picks: prefer Mia idea, else first
+  // Live-signal-aware variant picker — replaces the old "always Mia" default.
+  //   1. If the current Drop Watch hot title keyword-matches an idea (title/hook),
+  //      surface THAT idea — keeps the card on-topic with what's breaking now.
+  //   2. Otherwise rotate deterministically by (day-of-week, slot, refresh tick)
+  //      so cards vary across the week and refresh button shifts the variant.
   const list = IDEAS[slotCode] || [];
-  return (list.find(i => i.mia) || list[0])?.id || null;
+  if (!list.length) return null;
+  if (list.length === 1) return list[0].id;
+  try {
+    const liveCtx = (typeof shipBayLiveContext === "function") ? shipBayLiveContext() : null;
+    const drop = liveCtx && liveCtx.hotDrop;
+    if (drop && drop.title) {
+      const dropWords = String(drop.title).toLowerCase().split(/[^a-z0-9]+/i).filter(w => w.length >= 4);
+      if (dropWords.length) {
+        const matched = list.find(idea => {
+          const hay = ((idea.title || "") + " " + (idea.hook || "") + " " + (idea.product || "")).toLowerCase();
+          return dropWords.some(w => hay.includes(w));
+        });
+        if (matched) return matched.id;
+      }
+    }
+  } catch (e) { /* fall through to rotation */ }
+  const dayIdx = new Date().getDay();
+  const salt = (state.shipBayRefreshTs || 0);
+  const seed = shipBayHash(slotCode + "::" + dayIdx + "::" + salt);
+  return list[seed % list.length].id;
 }
 function shipBaySwitchTab(t) {
   state.shipBay.tab = t;
@@ -3204,6 +3210,9 @@ function shipBayToggleBrief(slotCode, ideaId, platformId) {
   renderMain();
 }
 function shipBayRefreshBrief(slotCode, ideaId, platformId) {
+  // Bump the rotation salt so cast / hook / variant pick all SHIFT to a new
+  // combination on refresh — not just rebuild the same Mia talking-head copy.
+  state.shipBayRefreshTs = Date.now();
   const key = shipBayVariantKey(slotCode, ideaId, platformId);
   state.shipBay.briefs[key] = buildShipBayBrief(slotCode, ideaId, platformId, /*reshuffle*/true);
   renderMain();
@@ -3232,13 +3241,47 @@ const SHIPBAY_HOOKS = {
   Brand:         ["This is for the player who almost quit but didn't.","One quiet act of care. That's the whole video.","Some squads stay together because of moments like this."],
   Affiliate:     ["Three creators just dropped takes on this. Here's mine.","I tried what [creator] said and it actually worked.","Stealing one trick from every top streamer this month."],
 };
+/* Tiny deterministic hash used by the cast/idea rotators below. */
+function shipBayHash(s) {
+  let h = 0;
+  s = String(s || "");
+  for (let i = 0; i < s.length; i++) {
+    h = ((h << 5) - h + s.charCodeAt(i)) | 0;
+  }
+  return Math.abs(h);
+}
 function shipBayCastFor(slot, idea, platform) {
-  // Mia is the default lead. Mascots for light/seasonal/brand on G2G.
-  if (idea.mia) return "@Mia (solo, talking-head/reaction)";
-  if ((CURRENT_BRAND === "g2g" || CURRENT_BRAND === "g2g_id") && (slot.pillar === "Brand" || slot.pillar === "Brand/Community")) return "@GLEO (solo, hero shots)";
-  if (CURRENT_BRAND === "offgamers" && (slot.pillar === "Brand" || slot.pillar === "Brand/Community")) return "@ORC-01 + @ORC-02 (alternating solo cuts)";
-  if (slot.pillar === "Educational" || slot.pillar === "News") return "@Mia (solo, friend-explaining tone)";
-  return "@Mia (solo)";
+  // Cast roster — humans pair with humans, mascots pair with mascots.
+  // Rotate cast deterministically by (slot, idea, refresh tick, brand)
+  // so cards don't all default to Mia talking-head.
+  const humansGlobal = ["@Mia", "@Aluna", "@Gaby", "@Dave"];
+  const humansIndo   = ["@Mia ID", "@Aluna", "@Gaby"]; // Mia ID = localized lead for @g2g_indonesia
+  // Brand pillar → mascot lead (G2G + G2G ID use GLEO, OG uses ORC twins)
+  if (slot.pillar === "Brand" || slot.pillar === "Brand/Community") {
+    if (CURRENT_BRAND === "offgamers") return "@ORC-01 + @ORC-02 (alternating solo cuts)";
+    return "@GLEO (solo, hero shots)";
+  }
+  // Explicit `mia:true` flag on the idea stays as authored — never overridden
+  if (idea.mia) {
+    if (CURRENT_BRAND === "g2g_id") return "@Mia ID (solo, talking-head, Bahasa-led)";
+    return "@Mia (solo, talking-head/reaction)";
+  }
+  // Pick from the brand's human roster, rotated by slot+idea+refresh
+  const roster = (CURRENT_BRAND === "g2g_id") ? humansIndo : humansGlobal;
+  const salt = (state.shipBayRefreshTs || 0);
+  const seed = shipBayHash((slot.code || "") + "::" + (idea.id || "") + "::" + salt + "::" + CURRENT_BRAND);
+  const pick = roster[seed % roster.length];
+  // Tone tag per pillar — keeps the same hostname feeling different across slots
+  const toneByPillar = {
+    Informative:   "friend-explaining tone",
+    Educational:   "calm storyteller tone",
+    News:          "anchor energy, quick beats",
+    Entertainment: "reactive · meme-aware",
+    Promotional:   "warm hand-sell, no hard pitch",
+    Affiliate:     "collab energy with the creator's voice",
+  };
+  const tone = toneByPillar[slot.pillar] || "natural delivery";
+  return `${pick} (solo, ${tone})`;
 }
 function shipBayDurationFor(slot, platform) {
   if (slot.format === "STATIC") return "1 panel";
@@ -3301,9 +3344,35 @@ function buildShipBayBrief(slotCode, ideaId, platformId, reshuffle=false) {
   const duration = shipBayDurationFor(slot, platform);
   const adapt = shipBayPlatformAdapt(platform, slot, idea);
   const hookPool = SHIPBAY_HOOKS[slot.pillar] || SHIPBAY_HOOKS.Brand;
-  const hookIdx = reshuffle ? Math.floor(Math.random() * hookPool.length) : 0;
-  const hook = hookPool[hookIdx];
-  const anchor = SHIPBAY_GAMER_ANCHORS[Math.floor(Math.random() * SHIPBAY_GAMER_ANCHORS.length)];
+  // Rotate hook deterministically (slot + idea + refresh + platform) instead of always hook[0]
+  const hookSeed = shipBayHash((slot.code || "") + "::" + (idea.id || "") + "::" + (platform.id || "") + "::" + (state.shipBayRefreshTs || 0));
+  const hookIdx = reshuffle ? Math.floor(Math.random() * hookPool.length) : (hookSeed % hookPool.length);
+  let hook = hookPool[hookIdx];
+  // Live-signal injection — rewrite the hook + dialogue copy so the brief
+  // actually reflects current Drop Watch / Trend Radar instead of being
+  // boilerplate. The decorative panel still shows the raw signals.
+  const liveHotTitle    = liveCtx.hotDrop && liveCtx.hotDrop.title ? String(liveCtx.hotDrop.title).trim() : null;
+  const liveAudioLabel  = liveCtx.topAudio && liveCtx.topAudio.label ? String(liveCtx.topAudio.label).trim() : null;
+  const liveTagLabel    = liveCtx.topHashtag && liveCtx.topHashtag.label ? String(liveCtx.topHashtag.label).trim() : null;
+  // Hook rewrite — prepend a live anchor sentence when there's a hot drop or trend audio
+  if (liveHotTitle && slot.pillar !== "Promotional") {
+    hook = `${liveHotTitle} just dropped — and here's what nobody's saying.`;
+  } else if (liveAudioLabel && (slot.pillar === "Entertainment" || slot.pillar === "Brand" || slot.pillar === "Brand/Community")) {
+    hook = `Riding "${liveAudioLabel}" — but with a payoff you didn't see coming.`;
+  }
+  const anchor = SHIPBAY_GAMER_ANCHORS[shipBayHash((slot.code || "") + "::" + (idea.id || "") + "::" + (state.shipBayRefreshTs || 0)) % SHIPBAY_GAMER_ANCHORS.length];
+  // Live-driven mid-scene lines — replace generic "Here's what nobody is telling you..."
+  // with concrete references to whatever is hot right now.
+  const buildLine = (idx) => {
+    if (idx === 1) {
+      if (liveHotTitle) return `Here's the thing about ${liveHotTitle} nobody's saying out loud.`;
+      if (liveTagLabel) return `${liveTagLabel} is everywhere right now — most of it misses the point.`;
+      return "Here's what nobody is telling you...";
+    }
+    if (liveHotTitle && idx === 2) return `That's why ${liveHotTitle} matters this week — and what to do before everyone else catches up.`;
+    if (liveAudioLabel && idx === 2) return `That's why "${liveAudioLabel}" hits different when you've actually been there.`;
+    return "And this is the part that actually matters.";
+  };
   // Scene plan — different per format
   let scenes = [];
   if (slot.format === "STATIC") {
@@ -3333,10 +3402,10 @@ function buildShipBayBrief(slotCode, ideaId, platformId, reshuffle=false) {
         cast,
         setting: isHook ? "Tight close-up · natural light · phone-shot feel" : isCTA ? "Slight pull-back · CTA card overlay" : "Mid shot · environment hints at the anchor (gaming-life setting)",
         action: isHook ? `Open on a confident still moment. ${cast.split(" (")[0]} delivers the hook with direct eye-contact.` : isCTA ? `${cast.split(" (")[0]} lands the close-out beat. ${adapt.cta_style.split("·")[0].trim()}.` : `${cast.split(" (")[0]} delivers the next escalation — ${anchor}`,
-        dialogue: isHook ? `"${hook}"` : isCTA ? (idea.cta ? `"${idea.cta}"` : `"You know what to do."`) : (i === 1 ? `"Here's what nobody is telling you..."` : `"And this is the part that actually matters."`),
+        dialogue: isHook ? `"${hook}"` : isCTA ? (idea.cta ? `"${idea.cta}"` : `"You know what to do."`) : `"${buildLine(i)}"`,
         camera: isHook ? "Static close-up · subtle handheld breath" : isCTA ? "Slow push-in · ends on CTA overlay" : "Locked mid · slight rule-of-thirds reframe between beats",
         image_prompt: `${cast.split(" (")[0]} ${isHook ? "direct-to-camera close-up" : isCTA ? "wider, with CTA overlay space top-right" : "mid-shot, expressive"}, ${BRANDS_META[CURRENT_BRAND].palette}, naturalistic light, mobile-first 9:16 frame`,
-        video_prompt: `${cast.split(" (")[0]} ${isHook ? "leans in slightly, eyes locked on lens, lips move with the line: " + JSON.stringify(hook) : isCTA ? "delivers final beat with a small smile, hands relaxed, says: " + (idea.cta ? JSON.stringify(idea.cta) : '"You know what to do."') : "delivers the next beat naturally, slight head tilt, says: " + JSON.stringify(i === 1 ? "Here's what nobody is telling you..." : "And this is the part that actually matters.")}, ${adapt.framing.toLowerCase()}, ${adapt.audio.toLowerCase()}, mood: ${slot.pillar.toLowerCase()}, one character per frame`,
+        video_prompt: `${cast.split(" (")[0]} ${isHook ? "leans in slightly, eyes locked on lens, lips move with the line: " + JSON.stringify(hook) : isCTA ? "delivers final beat with a small smile, hands relaxed, says: " + (idea.cta ? JSON.stringify(idea.cta) : '"You know what to do."') : "delivers the next beat naturally, slight head tilt, says: " + JSON.stringify(buildLine(i))}, ${adapt.framing.toLowerCase()}, ${adapt.audio.toLowerCase()}, mood: ${slot.pillar.toLowerCase()}, one character per frame`,
         transition: isCTA ? "Hold last frame 0.5s" : "Hard cut",
       });
     }
@@ -3673,22 +3742,25 @@ function shipBayPickMasterIdea(todaySlots, liveCtx) {
     };
   }
   // ── Rule 2: performance-favoured pillar ──
+  // Use the smart picker (live-signal-aware + rotating) instead of always preferring Mia.
   if (liveCtx.performanceFavoredPillar) {
     const slot = todaySlots.find(s => s.pillar === liveCtx.performanceFavoredPillar);
     if (slot) {
       const ideas = IDEAS[slot.code] || [];
-      const idea = ideas.find(i => i.mia) || ideas[0];
+      const pickedId = shipBayAutoPickIdea(slot.code);
+      const idea = ideas.find(i => i.id === pickedId) || ideas[0];
       if (idea) return { slot, idea };
     }
   }
-  // ── Rule 3: default Mia/Informative preference order ──
+  // ── Rule 3: pillar-preference fallback with live-signal-aware variant picking ──
   const preferredPillars = ["Informative", "Educational", "News", "Entertainment", "Brand", "Promotional"];
   for (const pillar of preferredPillars) {
     const slot = todaySlots.find(s => s.pillar === pillar);
     if (!slot) continue;
     const ideas = IDEAS[slot.code] || [];
     if (!ideas.length) continue;
-    const idea = ideas.find(i => i.mia) || ideas[0];
+    const pickedId = shipBayAutoPickIdea(slot.code);
+    const idea = ideas.find(i => i.id === pickedId) || ideas[0];
     return { slot, idea };
   }
   // Absolute fallback: first slot, first idea
