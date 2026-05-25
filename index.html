@@ -834,11 +834,11 @@ const BRANDS_META = {
     name:       "G2G ID Social AI",
     logoText:   "ID",
     productLabel: "G2G ID Product",
-    igHandle:   "@g2g_id_official",
+    igHandle:   "@g2g_indonesia",
     voice:      "Bahasa-leaning gamer-trust · MLBB / FF / Genshin SEA · DANA-OVO-GoPay-native",
     accent:     "#22d3ee",
     rawDataFile:"g2g_id_raw_data_2026-04-28.json",
-    igScrapeAs: "@g2g_id_official",
+    igScrapeAs: "@g2g_indonesia",
     competitorFile: "g2g_id_competitor_data_2026-04-28.json",
     canvaTemplate: "🇮🇩 ID-Promotion · folder G2G ID TEMPLATES",
     audienceCommunity: "Indonesian gamer community — MLBB / FF / PUBGM / Genshin SEA · DANA/OVO/GoPay payers",
@@ -867,12 +867,9 @@ const _PLATFORMS_G2G = [
   { p: "LinkedIn",  handle: "G2G page",     posts: 2,  postTarget: 2,  er: 3.9, erTarget: 3.0, ces: 58, cesWow: +2, impressions: 11700,  engagement: 456,   top: "Article", wow: { imp: -3,  eng: +6 } },
   { p: "Facebook",  handle: "@G2Gdotcom",   posts: 3,  postTarget: 5,  er: 0.7, erTarget: 1.0, ces: 12, cesWow: -6, impressions: 24100,  engagement: 168,   top: "Post",    wow: { imp: -15, eng: -22 } },
 ];
-// ── G2G ID (Indonesia regional brand) — own handles + own KPIs ──
+// ── G2G ID (Indonesia regional brand) — IG-only · @g2g_indonesia · Vista Social feed ──
 const _PLATFORMS_G2G_ID = [
-  { p: "Instagram", handle: "@g2g_id_official",  posts: 9,  postTarget: 10, er: 3.8, erTarget: 5.0, ces: 47, cesWow: +3, impressions: 88400,  engagement: 3360, top: "Reel",    wow: { imp: +9,  eng: +4 } },
-  { p: "TikTok",    handle: "@g2g_indonesia",    posts: 6,  postTarget: 5,  er: 8.2, erTarget: 5.0, ces: 81, cesWow: +14, impressions: 132500, engagement: 10865, top: "Video",  wow: { imp: +52, eng: +61 } },
-  { p: "LinkedIn",  handle: "G2G Indonesia",     posts: 1,  postTarget: 2,  er: 2.1, erTarget: 3.0, ces: 33, cesWow: -2, impressions: 3100,   engagement: 65,    top: "Post",    wow: { imp: -8,  eng: -4 } },
-  { p: "Facebook",  handle: "@G2G.Indonesia",    posts: 5,  postTarget: 5,  er: 2.4, erTarget: 1.0, ces: 58, cesWow: +9, impressions: 41800,  engagement: 1003,  top: "Post",    wow: { imp: +17, eng: +22 } },
+  { p: "Instagram", handle: "@g2g_indonesia", posts: 9, postTarget: 10, er: 3.8, erTarget: 5.0, ces: 47, cesWow: +3, impressions: 88400, engagement: 3360, top: "Reel", wow: { imp: +9, eng: +4 } },
 ];
 const _PLATFORMS_OG = [
   { p: "Instagram", handle: "@offgamers",  posts: 9,  postTarget: 8,  er: 4.6, erTarget: 5.0, ces: 64, cesWow: +7, impressions: 71200, engagement: 3275, top: "Reel",  wow: { imp: +18, eng: +9 } },
@@ -895,7 +892,7 @@ const _COMPETITORS_G2G_ID = [
   { brand: "Codashop ID",  handle: "@codashopid",      followers: 198000, strategy: "Mobile-game top-up funnel · Free Fire / MLBB / Genshin combo bundles" },
   { brand: "Lapakgaming",  handle: "@lapakgaming",     followers: 67400,  strategy: "Diamond + voucher promos · streamer endorsement Reels" },
   { brand: "VCGamers",     handle: "@vcgamers",        followers: 89200,  strategy: "Crypto-leaning top-ups + Web3 gaming angle" },
-  { brand: "G2G ID (own)", handle: "@g2g_id_official", followers: 14200,  strategy: "Bahasa-led marketplace trust + regional payment proof" },
+  { brand: "G2G ID (own)", handle: "@g2g_indonesia",   followers: 14200,  strategy: "Bahasa-led marketplace trust + regional payment proof" },
 ];
 const _COMPETITORS_OG = [
   { brand: "G2A",            handle: "@g2a_com",         followers: 257000, strategy: "Daily creator-collab Reels with Twitch streamers" },
@@ -921,20 +918,9 @@ const _COMPETITORS_LI_G2G = [
   { brand: "LootBar.gg",  handle: "LootBar",          followers: 6200,  strategy: "Hiring posts + investor / partner case studies" },
   { brand: "G2G (own)",   handle: "G2G page",         followers: 4900,  strategy: "Sparse cadence — mostly product launch news" },
 ];
-const _COMPETITORS_TT_G2G_ID = [
-  { brand: "Itemku",      handle: "@itemku.id",       followers: 521000, strategy: "Daily MLBB highlight clips · diamond top-up promos under viral audio" },
-  { brand: "UniPin",      handle: "@unipin",          followers: 318000, strategy: "Streamer-led Free Fire / MLBB Reels with payment-method overlay" },
-  { brand: "Codashop ID", handle: "@codashop.id",     followers: 244000, strategy: "Top-up tutorial videos · prize-pool style giveaways" },
-  { brand: "Lapakgaming", handle: "@lapakgaming",     followers: 92100,  strategy: "Skits + flash-deal countdowns in Bahasa with subtitle burn-in" },
-  { brand: "G2G ID (own)",handle: "@g2g_indonesia",   followers: 36800,  strategy: "Mia-localized hosting (Bahasa) · marketplace-safety explainers" },
-];
-const _COMPETITORS_LI_G2G_ID = [
-  { brand: "Itemku",       handle: "Itemku",          followers: 18900, strategy: "Hiring + Indonesia gaming-market trend posts" },
-  { brand: "UniPin",       handle: "UniPin",          followers: 13400, strategy: "Regional partnership announcements + payment-stack stories" },
-  { brand: "Codashop",     handle: "Coda Payments",   followers: 24100, strategy: "B2B fintech-meets-gaming corporate content" },
-  { brand: "VCGamers",     handle: "VCGamers",        followers: 4900,  strategy: "Web3 + gaming founder thought leadership" },
-  { brand: "G2G ID (own)", handle: "G2G Indonesia",   followers: 1830,  strategy: "Sparse cadence — regional launches + ID-team spotlights" },
-];
+// G2G ID is IG-only — TikTok / LinkedIn competitor sets intentionally empty
+const _COMPETITORS_TT_G2G_ID = [];
+const _COMPETITORS_LI_G2G_ID = [];
 const _COMPETITORS_TT_OG = [
   { brand: "G2A",         handle: "@g2a.com",         followers: 142000, strategy: "Streamer reaction Reels + meta-class videos" },
   { brand: "Kinguin",     handle: "@kinguinofficial", followers: 38900,  strategy: "Release-week countdowns" },
@@ -1053,13 +1039,11 @@ const _AUDIENCE_G2G = {
   ],
 };
 const _AUDIENCE_G2G_ID = {
+  // G2G ID is IG-only · data sourced from Vista Social for @g2g_indonesia
   per_platform: {
     Instagram: { age: "16-24 52% / 25-34 33% / 35+ 15%", gender: "M 71% / F 27% / NB 2%", top_country: "Indonesia (94%)", peak_hour: "8-11pm WIB" },
-    TikTok:    { age: "16-24 64% / 25-34 28% / 35+ 8%",  gender: "M 67% / F 31% / NB 2%", top_country: "Indonesia (96%)", peak_hour: "9pm-1am WIB" },
-    LinkedIn:  { age: "25-34 49% / 35-44 32% / 45+ 19%", gender: "M 72% / F 27% / NB 1%", top_country: "Indonesia (88%)", peak_hour: "Tue/Thu 9-11am WIB" },
-    Facebook:  { age: "18-24 28% / 25-34 38% / 35+ 34%", gender: "M 62% / F 36% / NB 2%", top_country: "Indonesia (91%)", peak_hour: "8-10pm WIB" },
   },
-  tiktok: { non_followers_views: 83, fyp_views: 76, top_country: "Indonesia (96%)", gender: "M 67% / F 31% / NB 2%" },
+  tiktok: null,
   ig_signals: [
     { theme: "MLBB diamond top-up trust",  evidence: "18 comments WoW: 'aman gak?' / 'fast cair?'", pillar: "Educational" },
     { theme: "Free Fire MAX skin hype",    evidence: "11 DMs asking voucher game stock",            pillar: "Promotional" },
@@ -1119,30 +1103,25 @@ const _ANALYSIS_G2G = {
   ],
 };
 const _ANALYSIS_G2G_ID = {
+  // G2G ID = IG-only on @g2g_indonesia · KPI / quadrant / repurpose all read from that single feed
   week_theme: "MSC 2026 Run-Up + Free Fire MAX Booyah Push (Indonesia)",
   kpi_status: {
     Instagram: "on_track",
-    TikTok:    "on_track",
-    LinkedIn:  "at_risk",
-    Facebook:  "on_track",
   },
   er_ces_quadrant: [
-    { p: "Instagram", er: "low",  ces: "high", read: "Reach okay but ER below target — push more Bahasa-led talking-head content" },
-    { p: "TikTok",    er: "high", ces: "high", read: "Top performer for the region — scale MLBB / FF highlight cadence" },
-    { p: "LinkedIn",  er: "low",  ces: "low",  read: "Underused — start ID-team / partnership corporate posts" },
-    { p: "Facebook",  er: "high", ces: "high", read: "Local community strong — keep voucher promo + tutorial mix" },
+    { p: "Instagram", er: "low", ces: "high", read: "Reach okay but ER below target — push more Bahasa-led Reels + talking-head content" },
   ],
   pillar_balance: { Informative: 22, Entertainment: 24, Promotional: 32, Engagement: 11, Brand: 11 },
   pillar_targets: { Informative: "25–30", Entertainment: "25–30", Promotional: "20–25", Engagement: "10–15", Brand: "10–15" },
   repurpose: [
-    { src: "TT — MLBB diamond top-up tutorial",     reach_er: 5.8, shares: 64, reason: "ER 1.6× regional avg, strong save signal from Bahasa caption" },
-    { src: "IG — Free Fire MAX voucher giveaway",   reach_er: 4.4, shares: 39, reason: "Drove DMs above avg — capture and recycle as next promo" },
+    { src: "IG — MLBB diamond top-up tutorial Reel", reach_er: 5.8, shares: 64, reason: "ER 1.6× regional avg, strong save signal from Bahasa caption" },
+    { src: "IG — Free Fire MAX voucher giveaway",    reach_er: 4.4, shares: 39, reason: "Drove DMs above avg — capture and recycle as next promo" },
   ],
   competitor_gaps: [
-    "Local-payment-first creative (Itemku owns the DANA/OVO/GoPay overlay style)",
-    "MLBB streamer collab cadence (Codashop ID and UniPin both dominate)",
-    "Bahasa long-form talking-head explainers (Lapakgaming consistent)",
-    "LinkedIn corporate ID-team spotlights (whitespace — first-mover opportunity)",
+    "Local-payment-first creative (Itemku owns the DANA/OVO/GoPay overlay style on IG)",
+    "MLBB streamer collab cadence on Reels (Codashop ID and UniPin both dominate)",
+    "Bahasa long-form talking-head explainers in IG carousel form (Lapakgaming consistent)",
+    "Behind-the-scenes ID-team / community spotlights (whitespace on IG)",
   ],
 };
 const _ANALYSIS_OG = {
