@@ -717,6 +717,7 @@
     </div>
     <div class="brand-switcher" id="brand-switcher" role="tablist" aria-label="Brand">
       <button data-brand="g2g" class="active" onclick="loadBrand('g2g')">G2G</button>
+      <button data-brand="g2g_id" onclick="loadBrand('g2g_id')">G2G ID</button>
       <button data-brand="offgamers" onclick="loadBrand('offgamers')">OffGamers</button>
     </div>
     <details class="nav-section" open>
@@ -810,7 +811,7 @@ const LAYERS = [
   { cadence: "Daily", id: "l6",   group: "loop", label: "Learnings Loop",   status: "locked" },
 ];
 /* ============================================================
-   BRAND CONFIG — multi-brand switcher (G2G + OffGamers)
+   BRAND CONFIG — multi-brand switcher (G2G + G2G ID + OffGamers)
    ============================================================ */
 const BRANDS_META = {
   g2g: {
@@ -827,6 +828,21 @@ const BRANDS_META = {
     canvaTemplate: "🌍GBL-Promotion · folder G2G TEMPLATES",
     audienceCommunity: "Loyal G2G community + recurring fans of Mia / GLEO",
     palette:    "G2G purple + accent gold",
+  },
+  g2g_id: {
+    key:        "g2g_id",
+    name:       "G2G ID Social AI",
+    logoText:   "ID",
+    productLabel: "G2G ID Product",
+    igHandle:   "@g2g_id_official",
+    voice:      "Bahasa-leaning gamer-trust · MLBB / FF / Genshin SEA · DANA-OVO-GoPay-native",
+    accent:     "#22d3ee",
+    rawDataFile:"g2g_id_raw_data_2026-04-28.json",
+    igScrapeAs: "@g2g_id_official",
+    competitorFile: "g2g_id_competitor_data_2026-04-28.json",
+    canvaTemplate: "🇮🇩 ID-Promotion · folder G2G ID TEMPLATES",
+    audienceCommunity: "Indonesian gamer community — MLBB / FF / PUBGM / Genshin SEA · DANA/OVO/GoPay payers",
+    palette:    "G2G ID cyan + warm white",
   },
   offgamers: {
     key:        "offgamers",
@@ -851,6 +867,13 @@ const _PLATFORMS_G2G = [
   { p: "LinkedIn",  handle: "G2G page",     posts: 2,  postTarget: 2,  er: 3.9, erTarget: 3.0, ces: 58, cesWow: +2, impressions: 11700,  engagement: 456,   top: "Article", wow: { imp: -3,  eng: +6 } },
   { p: "Facebook",  handle: "@G2Gdotcom",   posts: 3,  postTarget: 5,  er: 0.7, erTarget: 1.0, ces: 12, cesWow: -6, impressions: 24100,  engagement: 168,   top: "Post",    wow: { imp: -15, eng: -22 } },
 ];
+// ── G2G ID (Indonesia regional brand) — own handles + own KPIs ──
+const _PLATFORMS_G2G_ID = [
+  { p: "Instagram", handle: "@g2g_id_official",  posts: 9,  postTarget: 10, er: 3.8, erTarget: 5.0, ces: 47, cesWow: +3, impressions: 88400,  engagement: 3360, top: "Reel",    wow: { imp: +9,  eng: +4 } },
+  { p: "TikTok",    handle: "@g2g_indonesia",    posts: 6,  postTarget: 5,  er: 8.2, erTarget: 5.0, ces: 81, cesWow: +14, impressions: 132500, engagement: 10865, top: "Video",  wow: { imp: +52, eng: +61 } },
+  { p: "LinkedIn",  handle: "G2G Indonesia",     posts: 1,  postTarget: 2,  er: 2.1, erTarget: 3.0, ces: 33, cesWow: -2, impressions: 3100,   engagement: 65,    top: "Post",    wow: { imp: -8,  eng: -4 } },
+  { p: "Facebook",  handle: "@G2G.Indonesia",    posts: 5,  postTarget: 5,  er: 2.4, erTarget: 1.0, ces: 58, cesWow: +9, impressions: 41800,  engagement: 1003,  top: "Post",    wow: { imp: +17, eng: +22 } },
+];
 const _PLATFORMS_OG = [
   { p: "Instagram", handle: "@offgamers",  posts: 9,  postTarget: 8,  er: 4.6, erTarget: 5.0, ces: 64, cesWow: +7, impressions: 71200, engagement: 3275, top: "Reel",  wow: { imp: +18, eng: +9 } },
   { p: "TikTok",    handle: "@OffGamers",  posts: 4,  postTarget: 4,  er: 7.1, erTarget: 5.0, ces: 78, cesWow: +11,impressions: 54800, engagement: 7820, top: "Video", wow: { imp: +33, eng: +27 } },
@@ -865,6 +888,14 @@ const _COMPETITORS_G2G = [
   { brand: "Kinguin",     handle: "@kinguinofficial", followers: 74700,   strategy: "Monthly release carousels + King's Stories" },
   { brand: "Eneba",       handle: "@enebagames",      followers: 58700,   strategy: "Brand partnership promo images" },
   { brand: "G2G (own)",   handle: "@g2g_global",      followers: 2520,    strategy: "Video-first; GLEO content top performer" },
+];
+const _COMPETITORS_G2G_ID = [
+  { brand: "Itemku",       handle: "@itemku",          followers: 412000, strategy: "Indonesia #1 marketplace · MLBB diamond top-up + creator collabs in Bahasa" },
+  { brand: "UniPin",       handle: "@unipin_id",       followers: 286000, strategy: "Voucher game-heavy · DANA/OVO/GoPay-first checkout messaging" },
+  { brand: "Codashop ID",  handle: "@codashopid",      followers: 198000, strategy: "Mobile-game top-up funnel · Free Fire / MLBB / Genshin combo bundles" },
+  { brand: "Lapakgaming",  handle: "@lapakgaming",     followers: 67400,  strategy: "Diamond + voucher promos · streamer endorsement Reels" },
+  { brand: "VCGamers",     handle: "@vcgamers",        followers: 89200,  strategy: "Crypto-leaning top-ups + Web3 gaming angle" },
+  { brand: "G2G ID (own)", handle: "@g2g_id_official", followers: 14200,  strategy: "Bahasa-led marketplace trust + regional payment proof" },
 ];
 const _COMPETITORS_OG = [
   { brand: "G2A",            handle: "@g2a_com",         followers: 257000, strategy: "Daily creator-collab Reels with Twitch streamers" },
@@ -889,6 +920,20 @@ const _COMPETITORS_LI_G2G = [
   { brand: "Eneba",       handle: "Eneba",            followers: 11100, strategy: "Quarterly funding + partnership announcements" },
   { brand: "LootBar.gg",  handle: "LootBar",          followers: 6200,  strategy: "Hiring posts + investor / partner case studies" },
   { brand: "G2G (own)",   handle: "G2G page",         followers: 4900,  strategy: "Sparse cadence — mostly product launch news" },
+];
+const _COMPETITORS_TT_G2G_ID = [
+  { brand: "Itemku",      handle: "@itemku.id",       followers: 521000, strategy: "Daily MLBB highlight clips · diamond top-up promos under viral audio" },
+  { brand: "UniPin",      handle: "@unipin",          followers: 318000, strategy: "Streamer-led Free Fire / MLBB Reels with payment-method overlay" },
+  { brand: "Codashop ID", handle: "@codashop.id",     followers: 244000, strategy: "Top-up tutorial videos · prize-pool style giveaways" },
+  { brand: "Lapakgaming", handle: "@lapakgaming",     followers: 92100,  strategy: "Skits + flash-deal countdowns in Bahasa with subtitle burn-in" },
+  { brand: "G2G ID (own)",handle: "@g2g_indonesia",   followers: 36800,  strategy: "Mia-localized hosting (Bahasa) · marketplace-safety explainers" },
+];
+const _COMPETITORS_LI_G2G_ID = [
+  { brand: "Itemku",       handle: "Itemku",          followers: 18900, strategy: "Hiring + Indonesia gaming-market trend posts" },
+  { brand: "UniPin",       handle: "UniPin",          followers: 13400, strategy: "Regional partnership announcements + payment-stack stories" },
+  { brand: "Codashop",     handle: "Coda Payments",   followers: 24100, strategy: "B2B fintech-meets-gaming corporate content" },
+  { brand: "VCGamers",     handle: "VCGamers",        followers: 4900,  strategy: "Web3 + gaming founder thought leadership" },
+  { brand: "G2G ID (own)", handle: "G2G Indonesia",   followers: 1830,  strategy: "Sparse cadence — regional launches + ID-team spotlights" },
 ];
 const _COMPETITORS_TT_OG = [
   { brand: "G2A",         handle: "@g2a.com",         followers: 142000, strategy: "Streamer reaction Reels + meta-class videos" },
@@ -932,6 +977,33 @@ const _TRENDS_G2G = {
     { format: "POV cut Reel",          observed: "G2A, OffGamers", strength: "strong" },
     { format: "Release-month carousel", observed: "Kinguin",        strength: "moderate" },
     { format: "Streamer collab Reel",  observed: "G2A",            strength: "strong" },
+  ],
+};
+const _TRENDS_G2G_ID = {
+  social_trends: [
+    { platform: "TikTok",   kind: "audio",        item: "Bahasa hyperpop \"diamond pull\" remix",         reach: "peak",    leverage: "Cut MLBB diamond top-up demo to this beat — popular under FF / MLBB pull videos" },
+    { platform: "TikTok",   kind: "bandwagon",    item: "POV: terakhir top-up sebelum payday",          reach: "rising",  leverage: "Reframe as 'last top-up before gajian' — direct mapping to TUE_1 promo slot" },
+    { platform: "Instagram",kind: "conversation", item: "Comment threads: 'aman gak top-up di sini?'",   reach: "rising",  leverage: "Educational slot — Bahasa explainer addressing marketplace safety doubts" },
+    { platform: "Instagram",kind: "audio",        item: "Reels audio — 'epik comeback' under MLBB clutch", reach: "peak",   leverage: "Use under MLBB highlight cuts for entertainment slot · payoff on beat drop" },
+    { platform: "Facebook", kind: "conversation", item: "Group chatter on Free Fire MAX server lag",    reach: "rising",  leverage: "Calm 'how to redeem voucher game' post — helpful, not pitchy" },
+    { platform: "TikTok",   kind: "bandwagon",    item: "Honor of Kings SEA launch hype",               reach: "rising",  leverage: "Early-mover content — cover launch alongside MLBB main audience" },
+  ],
+  trending_titles: [
+    { title: "Mobile Legends: Bang Bang (MSC season)", signal: "strong",   sources: 5, release: "MSC 2026",  platforms: ["Mobile"] },
+    { title: "Free Fire MAX",                          signal: "strong",   sources: 4, release: "ongoing",   platforms: ["Mobile"] },
+    { title: "Honor of Kings SEA",                     signal: "strong",   sources: 3, release: "2026-04",   platforms: ["Mobile"] },
+    { title: "Genshin Impact 5.6 (Asia server)",       signal: "moderate", sources: 2, release: "2026-05-07", platforms: ["Mobile","PC","PS5"] },
+    { title: "PUBG Mobile Season 33",                  signal: "moderate", sources: 2, release: "2026-05",   platforms: ["Mobile"] },
+  ],
+  events: [
+    { name: "MSC 2026 Group Stage",                 dates: "May 12 – May 18", angle: "MLBB diamond top-up + skin bundle pushes" },
+    { name: "Free Fire MAX Booyah Day",             dates: "May 9",           angle: "Voucher game + diamond promos" },
+    { name: "Indonesia Independence Day Run-up",    dates: "Aug 1 – Aug 17",  angle: "Patriotic top-up bundles — start teasing in May" },
+  ],
+  ig_format_trends: [
+    { format: "MLBB highlight Reel + diamond CTA", observed: "Itemku, UniPin",        strength: "strong" },
+    { format: "Free Fire skin reveal carousel",    observed: "Codashop ID",           strength: "moderate" },
+    { format: "Bahasa explainer talking-head",     observed: "Lapakgaming, VCGamers", strength: "strong" },
   ],
 };
 const _TRENDS_OG = {
@@ -978,6 +1050,25 @@ const _AUDIENCE_G2G = {
   pain_points: [
     { theme: "Marketplace safety doubts",  action: "Lead with 'buyer protection' messaging this week" },
     { theme: "Confusion: Steam vs G2G",    action: "Educational explainer slot recommended" },
+  ],
+};
+const _AUDIENCE_G2G_ID = {
+  per_platform: {
+    Instagram: { age: "16-24 52% / 25-34 33% / 35+ 15%", gender: "M 71% / F 27% / NB 2%", top_country: "Indonesia (94%)", peak_hour: "8-11pm WIB" },
+    TikTok:    { age: "16-24 64% / 25-34 28% / 35+ 8%",  gender: "M 67% / F 31% / NB 2%", top_country: "Indonesia (96%)", peak_hour: "9pm-1am WIB" },
+    LinkedIn:  { age: "25-34 49% / 35-44 32% / 45+ 19%", gender: "M 72% / F 27% / NB 1%", top_country: "Indonesia (88%)", peak_hour: "Tue/Thu 9-11am WIB" },
+    Facebook:  { age: "18-24 28% / 25-34 38% / 35+ 34%", gender: "M 62% / F 36% / NB 2%", top_country: "Indonesia (91%)", peak_hour: "8-10pm WIB" },
+  },
+  tiktok: { non_followers_views: 83, fyp_views: 76, top_country: "Indonesia (96%)", gender: "M 67% / F 31% / NB 2%" },
+  ig_signals: [
+    { theme: "MLBB diamond top-up trust",  evidence: "18 comments WoW: 'aman gak?' / 'fast cair?'", pillar: "Educational" },
+    { theme: "Free Fire MAX skin hype",    evidence: "11 DMs asking voucher game stock",            pillar: "Promotional" },
+    { theme: "Honor of Kings SEA curious", evidence: "7 comments on early-mover positioning",       pillar: "Informative/News" },
+  ],
+  pain_points: [
+    { theme: "Top-up fraud anxiety (Bahasa)",       action: "Lead with 'aman & instan' messaging + DANA/OVO logos" },
+    { theme: "Server confusion (SEA vs ID-only)",   action: "Educational explainer slot — clarify which server" },
+    { theme: "Payday-cycle wallet fatigue",         action: "Friday-night flash promos targeting gajian (payday) audience" },
   ],
 };
 const _AUDIENCE_OG = {
@@ -1027,6 +1118,33 @@ const _ANALYSIS_G2G = {
     "Brand partnership announcements (Eneba primary)",
   ],
 };
+const _ANALYSIS_G2G_ID = {
+  week_theme: "MSC 2026 Run-Up + Free Fire MAX Booyah Push (Indonesia)",
+  kpi_status: {
+    Instagram: "on_track",
+    TikTok:    "on_track",
+    LinkedIn:  "at_risk",
+    Facebook:  "on_track",
+  },
+  er_ces_quadrant: [
+    { p: "Instagram", er: "low",  ces: "high", read: "Reach okay but ER below target — push more Bahasa-led talking-head content" },
+    { p: "TikTok",    er: "high", ces: "high", read: "Top performer for the region — scale MLBB / FF highlight cadence" },
+    { p: "LinkedIn",  er: "low",  ces: "low",  read: "Underused — start ID-team / partnership corporate posts" },
+    { p: "Facebook",  er: "high", ces: "high", read: "Local community strong — keep voucher promo + tutorial mix" },
+  ],
+  pillar_balance: { Informative: 22, Entertainment: 24, Promotional: 32, Engagement: 11, Brand: 11 },
+  pillar_targets: { Informative: "25–30", Entertainment: "25–30", Promotional: "20–25", Engagement: "10–15", Brand: "10–15" },
+  repurpose: [
+    { src: "TT — MLBB diamond top-up tutorial",     reach_er: 5.8, shares: 64, reason: "ER 1.6× regional avg, strong save signal from Bahasa caption" },
+    { src: "IG — Free Fire MAX voucher giveaway",   reach_er: 4.4, shares: 39, reason: "Drove DMs above avg — capture and recycle as next promo" },
+  ],
+  competitor_gaps: [
+    "Local-payment-first creative (Itemku owns the DANA/OVO/GoPay overlay style)",
+    "MLBB streamer collab cadence (Codashop ID and UniPin both dominate)",
+    "Bahasa long-form talking-head explainers (Lapakgaming consistent)",
+    "LinkedIn corporate ID-team spotlights (whitespace — first-mover opportunity)",
+  ],
+};
 const _ANALYSIS_OG = {
   week_theme: "Diablo IV Launch + Genshin 5.6 Patch Week",
   kpi_status: {
@@ -1068,6 +1186,19 @@ const _SLOTS_G2G = [
   { code: "FRI_2", day: "Fri", pillar: "Educational",   format: "Video",  intent: "Gamer Protect / We Hear You", route: "video" },
   { code: "SAT",   day: "Sat", pillar: "Brand",         format: "Video",  intent: "GLEO Adventure Series",       route: "video" },
   { code: "SUN",   day: "Sun", pillar: "Brand",         format: "Video",  intent: "Recap / community feel",      route: "video" },
+];
+const _SLOTS_G2G_ID = [
+  { code: "MON",   day: "Mon", pillar: "Informative",   format: "Video",  intent: "Bahasa explainer / MLBB tip", route: "video" },
+  { code: "TUE_1", day: "Tue", pillar: "Promotional",   format: "STATIC", intent: "MLBB diamond / FF voucher promo", route: "canva" },
+  { code: "TUE_2", day: "Tue", pillar: "Educational",   format: "Video",  intent: "Top-up safety / aman & instan", route: "video" },
+  { code: "WED_1", day: "Wed", pillar: "Entertainment", format: "Video",  intent: "MLBB clutch / FF skin hype",   route: "video" },
+  { code: "WED_2", day: "Wed", pillar: "Promotional",   format: "STATIC", intent: "Mid-week voucher highlight",   route: "canva" },
+  { code: "THU_1", day: "Thu", pillar: "Affiliate",     format: "Video",  intent: "ID streamer collab",           route: "video" },
+  { code: "THU_2", day: "Thu", pillar: "Informative",   format: "Video",  intent: "Honor of Kings SEA primer",    route: "video" },
+  { code: "FRI_1", day: "Fri", pillar: "Promotional",   format: "STATIC", intent: "Payday-night flash promo",     route: "canva" },
+  { code: "FRI_2", day: "Fri", pillar: "Educational",   format: "Video",  intent: "Account safety · Gamer Protect", route: "video" },
+  { code: "SAT",   day: "Sat", pillar: "Brand",         format: "Video",  intent: "Mia ID — community feel",      route: "video" },
+  { code: "SUN",   day: "Sun", pillar: "Brand",         format: "Video",  intent: "Weekly recap + Bahasa CTA",    route: "video" },
 ];
 const _SLOTS_OG = [
   { code: "MON_1", day: "Mon", pillar: "Informative",   format: "Video",  intent: "AI voiceover / game guide",   route: "video" },
@@ -1264,6 +1395,97 @@ const _IDEAS_OG = {
       hook:"Three highlight clips, fast cut, payoff card with next week's preview.", kpi:"completion", cta:"Set the alarm — Mon flash drops" },
   ],
 };
+// ── G2G ID — Indonesia-anchored idea pool (MLBB / FF / HoK SEA / Genshin SEA) ──
+const _IDEAS_G2G_ID = {
+  MON: [
+    { id:"MON-A", title:"60 detik: meta MLBB minggu ini",
+      hook:"'Salah pick hero = pulang ke base 10x.' — fast-cut 4 hero meta, payoff card Bahasa.", kpi:"saves", cta:"Top-up diamond aman di G2G ID — link di bio" },
+    { id:"MON-B", title:"Mia ID coba jelasin Steam vs voucher game ke adek-adek", mia:true,
+      hook:"Adek: 'Kak, voucher game lebih cepet ya?' — Mia smirks.", kpi:"shares", cta:"Tag adek-mu. Kasih tau cara top-up yang bener." },
+    { id:"MON-C", title:"Rp50K, satu weekend, lima game yang gak bikin nyesel",
+      hook:"Tumpukan uang, timer ticking, lima thumbnail game flip masuk frame.", kpi:"clicks", cta:"Bundle hidup sampe Minggu — cek G2G ID" },
+  ],
+  TUE_1: [
+    { id:"TUE1-A", title:"MLBB Diamond — Flash Sale MSC Week", product:"MLBB diamond top-up",
+      hook:"STATIC: silhouette hero MLBB + 'MSC WEEK -18%'.", kpi:"clicks", cta:"Top-up sekarang, instan masuk akun" },
+    { id:"TUE1-B", title:"Free Fire MAX Voucher Tuesday — promo 12%", product:"FF MAX voucher",
+      hook:"STATIC: stack voucher game + countdown banner DANA/OVO.", kpi:"clicks", cta:"Top up sebelum tengah malam" },
+    { id:"TUE1-C", title:"Hari Lock-In Pre-Order Mei", product:"May pre-order bundle",
+      hook:"STATIC: 6 thumbnail game + 'Lock-In Mei' badge.", kpi:"clicks", cta:"Reserve semua di satu cart" },
+  ],
+  TUE_2: [
+    { id:"TUE2-A", title:"Jangan top-up sebelum kamu nyalain 3 ini",
+      hook:"3 setting flash dalam 2 detik — security toggle, region check, payment method.", kpi:"saves", cta:"Save dulu. Cek sebelum top-up berikutnya." },
+    { id:"TUE2-B", title:"Kenapa diamond 'murah' kamu di-refund — breakdown 30 detik",
+      hook:"Zoom ke struk → REFUNDED merah → 'ini yang salah'.", kpi:"saves", cta:"Beli dari seller verified G2G ID" },
+    { id:"TUE2-C", title:"Mia ID tour 90 detik: cara aman top-up", mia:true,
+      hook:"'Ini yang membedakan kamu kena scam atau gak.' — Mia buka panel proteksi.", kpi:"completion", cta:"Setiap top-up otomatis terlindungi" },
+  ],
+  WED_1: [
+    { id:"WED1-A", title:"POV: clutch 1v3 di MLBB dan lawan typing 'mvp'",
+      hook:"Pan ke screen, gameplay clip, ending dengan emote winners.", kpi:"shares", cta:"Stock-up skin pas MSC — link di bio" },
+    { id:"WED1-B", title:"Streamer ID reaksi pertama lihat skin epic baru",
+      hook:"Tiga face-cam ID dalam 8 detik — drop jaw, scream, diem.", kpi:"shares", cta:"Beli skin yang sama — 12% off di G2G ID" },
+    { id:"WED1-C", title:"Pas lihat promo tapi teman lagi bokek",
+      hook:"Split screen. Kamu seneng. Teman bengong. Caption: 'kasih hadiah aja.'", kpi:"shares", cta:"Gift diamond langsung di G2G ID" },
+  ],
+  WED_2: [
+    { id:"WED2-A", title:"Mid-week Picks — 5 voucher game di bawah Rp100K", product:"Curated voucher bundle",
+      hook:"STATIC: 5 voucher tile + price strikethrough.", kpi:"clicks", cta:"Shop the picks" },
+    { id:"WED2-B", title:"Free Fire MAX Bundle — Stok Terbatas", product:"FF MAX bundle",
+      hook:"STATIC: FF MAX hero art + 'Stok terbatas'.", kpi:"clicks", cta:"Kunci stok sekarang" },
+    { id:"WED2-C", title:"Genshin SEA Genesis Crystal Boost", product:"Genesis Crystal top-up",
+      hook:"STATIC: Genshin crystal stack + 'Boost +5%' overlay.", kpi:"clicks", cta:"Boost rate sampai Kamis" },
+  ],
+  THU_1: [
+    { id:"THU1-A", title:"Affiliate ID: tour setup gaming streamer Jakarta",
+      hook:"Meja berantakan → tap → glow-up reveal one cut.", kpi:"shares", cta:"Pakai kode JKT22" },
+    { id:"THU1-B", title:"Affiliate playthrough — MLBB ranked tercepat dari Warrior ke Mythic",
+      hook:"Timer di pojok, 18 detik gameplay potong ke 6.", kpi:"completion", cta:"Pakai kode RANKUP di checkout" },
+    { id:"THU1-C", title:"Affiliate unboxing — 3 tier voucher game compared",
+      hook:"Tiga kotak buka bareng. Bronze / Silver / Gold.", kpi:"clicks", cta:"Pakai kode TIER22 buat 22% off" },
+  ],
+  THU_2: [
+    { id:"THU2-A", title:"Honor of Kings SEA primer — yang perlu kamu tau dalam 60 detik",
+      hook:"'Game ini bakal saingin MLBB? Yes. Berikut alasannya.' Host condong ke depan.", kpi:"saves", cta:"Follow buat drop Honor of Kings tiap Kamis" },
+    { id:"THU2-B", title:"Hot take: MLBB vs Honor of Kings — debate 60 detik",
+      hook:"Host 1: 'Dengerin dulu.' Host 2: 'Engga, mustahil.' — argumen terseru hari ini.", kpi:"comments", cta:"Drop opinimu di komen" },
+    { id:"THU2-C", title:"Kenapa MSC 2026 jadi gede banget — penjelasan kalem",
+      hook:"'Semua bahas hadiahnya. Gak ada yang bahas alasannya.' — open kalem, penasaran.", kpi:"completion", cta:"Save + tag teman MLBB-mu" },
+  ],
+  FRI_1: [
+    { id:"FRI1-A", title:"Promo Payday — Top-up Diamond MLBB Diskon Jumat Malam", product:"MLBB diamond payday promo",
+      hook:"STATIC: countdown payday + diamond stack glow.", kpi:"clicks", cta:"Klaim sebelum reset Senin" },
+    { id:"FRI1-B", title:"Voucher Game Jumat Berkah — Discount 15%", product:"Voucher game bundle",
+      hook:"STATIC: voucher tile + 'Jumat Berkah' badge cyan.", kpi:"clicks", cta:"Stok sebelum weekend rame" },
+    { id:"FRI1-C", title:"Free Fire MAX Bundle Akhir Pekan", product:"FF MAX weekend bundle",
+      hook:"STATIC: FF MAX bundle art + DANA/OVO/GoPay logos.", kpi:"clicks", cta:"Auto-claim di G2G ID" },
+  ],
+  FRI_2: [
+    { id:"FRI2-A", title:"Cerita: gimana akun MLBB-ku hampir hilang",
+      hook:"Talking-head Bahasa: 'Aku hampir kehilangan akun aku gara-gara ini.' Slow build.", kpi:"saves", cta:"Pin tutorial proteksi akun" },
+    { id:"FRI2-B", title:"Tanda-tanda kamu lagi diincar scammer top-up",
+      hook:"3 red flags fast-cut: DM 'dapet hadiah', rate 'too good', invoice palsu.", kpi:"saves", cta:"Save + share grup gaming-mu" },
+    { id:"FRI2-C", title:"Mia ID: cara recover akun yang ke-hack", mia:true,
+      hook:"'Aku ulang ke proses ini setiap minggu. Ini langkahnya.' Mia opens panel proteksi.", kpi:"completion", cta:"Bookmark — kamu bakal butuh ini" },
+  ],
+  SAT: [
+    { id:"SAT-A", title:"Mia ID — meet the team behind G2G Indonesia", mia:true,
+      hook:"Mia kenalkan team Jakarta-nya — slow montage warm tone.", kpi:"completion", cta:"Follow Mia ID untuk cerita weekly" },
+    { id:"SAT-B", title:"GLEO Adventure — episode Bahasa edition (Reels cut)",
+      hook:"Cut highlight GLEO arc terbaru, Bahasa subtitle full burn-in.", kpi:"shares", cta:"Tonton episode full Sabtu malam · 9pm WIB" },
+    { id:"SAT-C", title:"Community spotlight — main team ID minggu ini",
+      hook:"Tag pemain ID yang tag G2G ID minggu ini, montage fast-cut.", kpi:"shares", cta:"Tag #G2GIDFam buat masuk minggu depan" },
+  ],
+  SUN: [
+    { id:"SUN-A", title:"Sunday wrap — 3 moment gaming terbesar minggu ini",
+      hook:"Tiga clip highlight, fast cut, payoff card preview minggu depan.", kpi:"completion", cta:"Set alarm — Senin flash drops" },
+    { id:"SUN-B", title:"Community recap — Bahasa caption gallery",
+      hook:"Static carousel — best community comments Bahasa minggu ini.", kpi:"saves", cta:"Komen biar masuk minggu depan" },
+    { id:"SUN-C", title:"Minggu santai — Mia ID merangkum 5 deal terbaik", mia:true,
+      hook:"Mia santai, kopi di tangan, list 5 deal terbaik minggu ini.", kpi:"clicks", cta:"Klaim sebelum reset Senin" },
+  ],
+};
 let IDEAS = _IDEAS_G2G;
 /* ============================================================
    BRANDS_DATA wrapper + loadBrand()
@@ -1371,12 +1593,22 @@ PRODUCTION NOTES:
 };
 const BRANDS_DATA = {
   g2g: {
-    PLATFORMS: _PLATFORMS_G2G, COMPETITORS: _COMPETITORS_G2G, TRENDS: _TRENDS_G2G,
-    AUDIENCE: _AUDIENCE_G2G, ANALYSIS: _ANALYSIS_G2G, SLOTS: _SLOTS_G2G, IDEAS: _IDEAS_G2G,
+    PLATFORMS: _PLATFORMS_G2G, COMPETITORS: _COMPETITORS_G2G,
+    COMPETITORS_TT: _COMPETITORS_TT_G2G, COMPETITORS_LI: _COMPETITORS_LI_G2G,
+    TRENDS: _TRENDS_G2G, AUDIENCE: _AUDIENCE_G2G, ANALYSIS: _ANALYSIS_G2G,
+    SLOTS: _SLOTS_G2G, IDEAS: _IDEAS_G2G,
+  },
+  g2g_id: {
+    PLATFORMS: _PLATFORMS_G2G_ID, COMPETITORS: _COMPETITORS_G2G_ID,
+    COMPETITORS_TT: _COMPETITORS_TT_G2G_ID, COMPETITORS_LI: _COMPETITORS_LI_G2G_ID,
+    TRENDS: _TRENDS_G2G_ID, AUDIENCE: _AUDIENCE_G2G_ID, ANALYSIS: _ANALYSIS_G2G_ID,
+    SLOTS: _SLOTS_G2G_ID, IDEAS: _IDEAS_G2G_ID,
   },
   offgamers: {
-    PLATFORMS: _PLATFORMS_OG, COMPETITORS: _COMPETITORS_OG, TRENDS: _TRENDS_OG,
-    AUDIENCE: _AUDIENCE_OG, ANALYSIS: _ANALYSIS_OG, SLOTS: _SLOTS_OG, IDEAS: _IDEAS_OG,
+    PLATFORMS: _PLATFORMS_OG, COMPETITORS: _COMPETITORS_OG,
+    COMPETITORS_TT: _COMPETITORS_TT_OG, COMPETITORS_LI: _COMPETITORS_LI_OG,
+    TRENDS: _TRENDS_OG, AUDIENCE: _AUDIENCE_OG, ANALYSIS: _ANALYSIS_OG,
+    SLOTS: _SLOTS_OG, IDEAS: _IDEAS_OG,
   },
 };
 /* Active brand. Hydrated by restoreState() at boot if a saved session exists;
@@ -1431,11 +1663,15 @@ function hydrateWorkingStateFromBrand() {
   setStatus("l5",  state.gate2Submitted ? "progress" : "locked");
   setStatus("l6",  "locked");
 }
-/* Swap the let-bound data references to the brand's BRANDS_DATA slice. */
+/* Swap the let-bound data references to the brand's BRANDS_DATA slice.
+   COMPETITORS_TT/LI are brand-aware too (TikTok + LinkedIn competitor scrapes
+   differ per brand) — previously these were locked on G2G. */
 function applyBrandDataset() {
   const d = BRANDS_DATA[CURRENT_BRAND];
   PLATFORMS = d.PLATFORMS; COMPETITORS = d.COMPETITORS; TRENDS = d.TRENDS;
   AUDIENCE = d.AUDIENCE;   ANALYSIS = d.ANALYSIS;       SLOTS = d.SLOTS;   IDEAS = d.IDEAS;
+  if (d.COMPETITORS_TT) COMPETITORS_TT = d.COMPETITORS_TT;
+  if (d.COMPETITORS_LI) COMPETITORS_LI = d.COMPETITORS_LI;
 }
 function loadBrand(key) {
   if (!BRANDS_DATA[key]) return;
@@ -2953,13 +3189,36 @@ function shipBayPickIdea(slotCode, ideaId) {
 function shipBayVariantKey(slotCode, ideaId, platformId) {
   return `${slotCode}::${ideaId}::${platformId}`;
 }
+// Brief preview freshness — auto-rebuild any cached brief older than this
+// when the user opens it, so the preview always reflects the latest
+// Performance Pulse / Trend Radar / Drop Watch / Curator Scan signals.
+const SHIPBAY_BRIEF_STALE_MS = 15 * 60 * 1000; // 15 min
+function shipBayBriefIsStale(brief) {
+  if (!brief || !brief.built_at) return true;
+  const built = Date.parse(brief.built_at);
+  if (isNaN(built)) return true;
+  return (Date.now() - built) > SHIPBAY_BRIEF_STALE_MS;
+}
+function shipBayBriefAgeLabel(brief) {
+  if (!brief || !brief.built_at) return "—";
+  const built = Date.parse(brief.built_at);
+  if (isNaN(built)) return "—";
+  const mins = Math.floor((Date.now() - built) / 60000);
+  if (mins < 1) return "just now";
+  if (mins < 60) return mins + "m ago";
+  const hrs = Math.floor(mins / 60);
+  return hrs + "h " + (mins % 60) + "m ago";
+}
 function shipBayToggleBrief(slotCode, ideaId, platformId) {
   const key = shipBayVariantKey(slotCode, ideaId, platformId);
   if (state.shipBay.expanded[key]) {
     delete state.shipBay.expanded[key];
   } else {
     state.shipBay.expanded[key] = true;
-    if (!state.shipBay.briefs[key]) {
+    // Always-fresh preview: if there's no cached brief OR it's stale, rebuild
+    // from the live context (Pulse + Synthesis + Trend Radar + Drop Watch).
+    const cached = state.shipBay.briefs[key];
+    if (!cached || shipBayBriefIsStale(cached)) {
       state.shipBay.briefs[key] = buildShipBayBrief(slotCode, ideaId, platformId);
     }
   }
@@ -2970,7 +3229,7 @@ function shipBayRefreshBrief(slotCode, ideaId, platformId) {
   state.shipBay.briefs[key] = buildShipBayBrief(slotCode, ideaId, platformId, /*reshuffle*/true);
   renderMain();
   audit("brief.regenerated", { platform: platformId });
-  toast("Brief regenerated · " + platformId.toUpperCase(), "ok");
+  toast("Brief refreshed · live signals re-pulled · " + platformId.toUpperCase(), "ok");
 }
 /* ── BRIEF BUILDER — generates JSX-style brief per platform ───────────────── */
 const SHIPBAY_GAMER_ANCHORS = [
@@ -2997,7 +3256,7 @@ const SHIPBAY_HOOKS = {
 function shipBayCastFor(slot, idea, platform) {
   // Mia is the default lead. Mascots for light/seasonal/brand on G2G.
   if (idea.mia) return "@Mia (solo, talking-head/reaction)";
-  if (CURRENT_BRAND === "g2g" && (slot.pillar === "Brand" || slot.pillar === "Brand/Community")) return "@GLEO (solo, hero shots)";
+  if ((CURRENT_BRAND === "g2g" || CURRENT_BRAND === "g2g_id") && (slot.pillar === "Brand" || slot.pillar === "Brand/Community")) return "@GLEO (solo, hero shots)";
   if (CURRENT_BRAND === "offgamers" && (slot.pillar === "Brand" || slot.pillar === "Brand/Community")) return "@ORC-01 + @ORC-02 (alternating solo cuts)";
   if (slot.pillar === "Educational" || slot.pillar === "News") return "@Mia (solo, friend-explaining tone)";
   return "@Mia (solo)";
@@ -3032,13 +3291,31 @@ function buildShipBayBrief(slotCode, ideaId, platformId, reshuffle=false) {
   const idea = (IDEAS[slotCode] || []).find(i => i.id === ideaId);
   const platform = SHIPBAY_PLATFORMS.find(p => p.id === platformId);
   if (!slot || !idea || !platform) return null;
+  // Pull a fresh live-signals snapshot AT BUILD TIME — Performance Pulse,
+  // Insight Synthesis, Trend Radar, Drop Watch, Curator Scan. This stamps the
+  // brief with the exact context that informed its hook/angle/cast/integration
+  // and feeds the freshness indicator on the card.
+  const liveCtx = shipBayLiveContext();
+  const liveSignals = {
+    sampled_at:           new Date().toISOString(),
+    sources:              liveCtx.sources,
+    trendRadarAudio:      liveCtx.topAudio ? { label: liveCtx.topAudio.label, momentum: liveCtx.topAudio.momentum } : null,
+    trendRadarHashtag:    liveCtx.topHashtag ? { label: liveCtx.topHashtag.label, momentum: liveCtx.topHashtag.momentum } : null,
+    dropWatchHot:         liveCtx.hotDrop ? { title: liveCtx.hotDrop.title, momentum: momentumLabel(liveCtx.hotDrop.momentum), domain: liveCtx.hotDrop.domain } : null,
+    dropWatchIsBreaking:  !!liveCtx.hotDropIsBreaking,
+    perfBest:             liveCtx.bestPerformer ? { p: liveCtx.bestPerformer.p, er: liveCtx.bestPerformer.er, erTarget: liveCtx.bestPerformer.erTarget, top: liveCtx.bestPerformer.top } : null,
+    perfWorst:            liveCtx.worstPerformer ? { p: liveCtx.worstPerformer.p, er: liveCtx.worstPerformer.er, erTarget: liveCtx.worstPerformer.erTarget } : null,
+    favoredPillar:        liveCtx.performanceFavoredPillar || null,
+    curatorScanAt:        liveCtx.lastScan ? liveCtx.lastScan.ts : null,
+  };
   // TikTok blocks promotional content per Lina's rule
   const isBlocked = (platform.id === "tt" && slot.pillar === "Promotional");
   if (isBlocked) {
     return {
       blocked: true,
       reason: "TikTok skipped — no promotional content on TT (per content rules)",
-      slot, idea, platform,
+      slot, idea, platform, liveSignals,
+      built_at: new Date().toISOString(),
     };
   }
   const cast = shipBayCastFor(slot, idea, platform);
@@ -3094,6 +3371,7 @@ function buildShipBayBrief(slotCode, ideaId, platformId, reshuffle=false) {
     scenes,
     integration: `${BRANDS_META[CURRENT_BRAND].name.replace(" Social AI","")} appears at 60–80% runtime as the natural enabler — ${slot.pillar === "Promotional" ? "explicit offer + price drop" : "ambient credit (gift card / top-up unlocks the moment)"}.`,
     visual_style: `${BRANDS_META[CURRENT_BRAND].palette}. Mobile-first vertical. ${platform.cuts}.`,
+    liveSignals,
     built_at: new Date().toISOString(),
   };
 }
@@ -3119,12 +3397,37 @@ function formatShipBayBrief(brief) {
         <div class="shipbay-prompt"><span class="prompt-label">🎬 HIGGSFIELD VIDEO PROMPT</span><pre>${escapeHtml(sc.video_prompt)}</pre></div>
       </div>
     </div>`).join("");
+  // Live-signals fingerprint — built from the snapshot baked into the brief
+  // at build time so the user can see what fed the recommendation.
+  const ls = brief.liveSignals || {};
+  const isStale = shipBayBriefIsStale(brief);
+  const ageLbl = shipBayBriefAgeLabel(brief);
+  const freshnessPill = isStale
+    ? `<span class="pill bad small" title="Older than 15 minutes — click Refresh">⚠ STALE · ${escapeHtml(ageLbl)}</span>`
+    : `<span class="pill ok small" title="Live signals from Pulse + Synthesis + Trend Radar + Drop Watch">⚡ LIVE · ${escapeHtml(ageLbl)}</span>`;
+  const liveChips = [];
+  if (ls.dropWatchHot)      liveChips.push(`Drop Watch · ${escapeHtml(ls.dropWatchHot.momentum || "")} · ${escapeHtml((ls.dropWatchHot.title || "").slice(0, 48))}`);
+  if (ls.trendRadarAudio)   liveChips.push(`Trend audio · ${escapeHtml((ls.trendRadarAudio.label || "").slice(0, 40))}`);
+  if (ls.trendRadarHashtag) liveChips.push(`Trend hashtag · ${escapeHtml((ls.trendRadarHashtag.label || "").slice(0, 40))}`);
+  if (ls.perfBest)          liveChips.push(`Pulse top · ${escapeHtml(ls.perfBest.p || "")} (${ls.perfBest.er} ER vs ${ls.perfBest.erTarget} target)`);
+  if (ls.favoredPillar)     liveChips.push(`Synthesis favours · ${escapeHtml(ls.favoredPillar)}`);
+  const liveChipsHtml = liveChips.length
+    ? liveChips.map(c => `<span class="pill muted small" style="margin-right:6px">${c}</span>`).join("")
+    : `<span class="muted small">No live signals captured — running on idea pool only.</span>`;
   return `
     <div class="shipbay-brief">
       <div class="shipbay-brief-head">
         <div><div class="brief-title">${escapeHtml(i.title)}</div>
           <div class="brief-meta">${escapeHtml(s.day)} · ${escapeHtml(s.pillar)} · ${escapeHtml(s.format)} · ${p.emoji} ${escapeHtml(p.label)} · ${escapeHtml(brief.duration)}</div></div>
-        <span class="pill ok">${escapeHtml(brief.cast)}</span>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end">
+          <span class="pill ok">${escapeHtml(brief.cast)}</span>
+          ${freshnessPill}
+        </div>
+      </div>
+      <div class="shipbay-brief-section">
+        <div class="section-h">📡 LIVE SIGNALS · feeding this brief</div>
+        <div style="display:flex;flex-wrap:wrap;gap:6px 0;align-items:center">${liveChipsHtml}</div>
+        <div class="muted small" style="margin-top:6px">Sampled ${escapeHtml(ageLbl)} from Performance Pulse · Insight Synthesis · Trend Radar · Drop Watch · Curator Scan. Click ↻ Refresh on the variant head to re-pull.</div>
       </div>
       <div class="shipbay-brief-section">
         <div class="section-h">🎯 BRIEF OVERVIEW</div>
@@ -3532,7 +3835,10 @@ function renderShipBayDailyTab() {
     else if (status === "cancelled") statusPill = `<span class="pill bad small">✕ cancelled</span>`;
     let briefBody = "";
     if (expanded) {
-      if (!state.shipBay.briefs[key]) {
+      // Always-fresh preview: rebuild if no cached brief OR if the cached one
+      // is older than SHIPBAY_BRIEF_STALE_MS so the live signals stay current.
+      const cachedHere = state.shipBay.briefs[key];
+      if (!cachedHere || shipBayBriefIsStale(cachedHere)) {
         state.shipBay.briefs[key] = buildShipBayBrief(slot.code, idea.id, platform.id);
       }
       const brief = state.shipBay.briefs[key];
@@ -3541,7 +3847,7 @@ function renderShipBayDailyTab() {
         : pending
           ? `<button class="btn reject small" onclick="shipBayCancelShip('${key}')">✕ Cancel ship (30s)</button>`
           : `<button class="btn primary small" onclick="shipBayShip('${slot.code}','${idea.id}','${platform.id}')">🚀 Ship to Higgsfield</button>
-             <button class="btn small" onclick="shipBayRefreshBrief('${slot.code}','${idea.id}','${platform.id}')">↻ Refresh</button>`;
+             <button class="btn small" onclick="shipBayRefreshBrief('${slot.code}','${idea.id}','${platform.id}')" title="Re-pull live signals from Pulse + Synthesis + Trend Radar + Drop Watch">↻ Refresh live signals</button>`;
       briefBody = `<div class="shipbay-variant-body">
         ${formatShipBayBrief(brief)}
         <div class="shipbay-variant-actions">${buttons}</div>
@@ -3708,6 +4014,15 @@ function renderShipBayVariantCard(slotCode, ideaId, platformId) {
   const key = shipBayVariantKey(slotCode, ideaId, platformId);
   const platform = SHIPBAY_PLATFORMS.find(p => p.id === platformId);
   const expanded = !!state.shipBay.expanded[key];
+  // Always-fresh preview: if expanded AND no cached brief OR cached is stale,
+  // rebuild from live context before reading. Closed (non-expanded) variants
+  // skip the rebuild to avoid burning cycles on every Ship Bay render.
+  if (expanded) {
+    const c = state.shipBay.briefs[key];
+    if (!c || shipBayBriefIsStale(c)) {
+      state.shipBay.briefs[key] = buildShipBayBrief(slotCode, ideaId, platformId);
+    }
+  }
   const brief = state.shipBay.briefs[key];
   const isBlocked = brief && brief.blocked;
   const pending = !!state.shipBay.pendingShips[key];
@@ -3722,7 +4037,7 @@ function renderShipBayVariantCard(slotCode, ideaId, platformId) {
     : pending
       ? `<button class="btn reject small" onclick="shipBayCancelShip('${key}')">✕ Cancel ship (30s)</button>`
       : `<button class="btn primary small" onclick="shipBayShip('${slotCode}','${ideaId}','${platformId}')">🚀 Ship to Higgsfield</button>
-         <button class="btn small" onclick="shipBayRefreshBrief('${slotCode}','${ideaId}','${platformId}')">↻ Refresh</button>`;
+         <button class="btn small" onclick="shipBayRefreshBrief('${slotCode}','${ideaId}','${platformId}')" title="Re-pull live signals from Pulse + Synthesis + Trend Radar + Drop Watch">↻ Refresh live signals</button>`;
   return `<div class="shipbay-variant ${expanded ? 'expanded' : ''} ${isBlocked ? 'blocked' : ''}">
     <div class="shipbay-variant-head" onclick="shipBayToggleBrief('${slotCode}','${ideaId}','${platformId}')">
       <span class="platform-badge">${platform.emoji} ${platform.label}</span>
@@ -4375,7 +4690,13 @@ window.addEventListener("beforeunload", () => {
 const ACTION_HANDLERS = {
   "nav": (_, d) => { if (d.layer) nav(d.layer); },
   "brand.switch": (_, d) => { if (d.to && BRANDS_DATA[d.to]) loadBrand(d.to); },
-  "brand.toggle": () => loadBrand(CURRENT_BRAND === "g2g" ? "offgamers" : "g2g"),
+  "brand.toggle": () => {
+    // Cycle through brands in definition order so the keyboard shortcut works
+    // for any number of brands (G2G → G2G ID → OffGamers → G2G ...).
+    const order = Object.keys(BRANDS_DATA);
+    const i = order.indexOf(CURRENT_BRAND);
+    loadBrand(order[(i + 1) % order.length]);
+  },
   "diagnostic.ping":      () => pingAllApis(),
   "diagnostic.copy":      () => copyDiagnostics(),
   "diagnostic.clearErr":  () => clearErrorLog(),
@@ -4512,7 +4833,10 @@ const ACTION_HANDLERS = {
     }
     if (e.key === "b") {
       e.preventDefault();
-      const next = CURRENT_BRAND === "g2g" ? "offgamers" : "g2g";
+      // Cycle through all brands in BRANDS_DATA definition order
+      const order = Object.keys(BRANDS_DATA);
+      const i = order.indexOf(CURRENT_BRAND);
+      const next = order[(i + 1) % order.length];
       if (BRANDS_DATA[next]) loadBrand(next);
       return;
     }
@@ -4656,7 +4980,8 @@ async function fetchVistaData() {
       p.cesWow      = s.wow_engagement || 0;
       p.wow         = { imp: s.wow_impressions || 0, eng: s.wow_engagement || 0 };
     });
-    PLATFORMS = CURRENT_BRAND === 'g2g' ? _PLATFORMS_G2G : _PLATFORMS_OG;
+    // Pull the platforms array for the *current* brand, falling back to G2G if unknown.
+    PLATFORMS = (BRANDS_DATA[CURRENT_BRAND] && BRANDS_DATA[CURRENT_BRAND].PLATFORMS) || _PLATFORMS_G2G;
     renderMain();
     console.log('✅ Dashboard updated with live Vista Social data + real CES!');
   } catch (err) {
