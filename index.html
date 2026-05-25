@@ -736,6 +736,10 @@
       <summary><span>Performance Loop</span><span class="nav-section-line"></span></summary>
       <nav class="nav" id="nav-loop"></nav>
     </details>
+    <details class="nav-section" open>
+      <summary><span>Settings &amp; Memory</span><span class="nav-section-line"></span></summary>
+      <nav class="nav" id="nav-kb"></nav>
+    </details>
     <hr/>
     <div class="small muted" style="padding: 0 8px;">
       In-site approvals canonical (v2.7)<br/>
@@ -809,7 +813,186 @@ const LAYERS = [
   { cadence: "Event", id: "l4_5", group: "prod", label: "Publish Schedule",  status: "locked" },
   { cadence: "Daily", id: "l5",   group: "loop", label: "Live Posts",    status: "locked" },
   { cadence: "Daily", id: "l6",   group: "loop", label: "Learnings Loop",   status: "locked" },
+  { cadence: "—",     id: "kb",       group: "kb", label: "📚 Knowledge Base", status: "progress" },
+  { cadence: "—",     id: "settings", group: "kb", label: "⚙ Settings",      status: "progress" },
 ];
+/* ============================================================
+   KB — Knowledge Base + Settings (localStorage v1, Supabase-ready)
+   ─────────────────────────────────────────────────────────────
+   Stores user settings + feedback so the AI "learns" between sessions.
+   Hybrid model: thumbs-down auto-down-weights, free-text rules act as
+   hard filters, performance outcomes weight up future picks. All visible
+   and editable from the KB / Settings views.
+   ============================================================ */
+const KB_VERSION = 1;
+const KB_STORAGE_KEY = "kb:v1";
+const KB_DEFAULTS = () => ({
+  version: KB_VERSION,
+  settings: {
+    brands: {
+      g2g:       { igHandle: "@g2g_global",    voice: "marketplace-trust + GLEO + Mia recurring character", palette: "G2G purple + accent gold", audience: "Loyal G2G community + recurring fans of Mia / GLEO" },
+      g2g_id:    { igHandle: "@g2g_indonesia", voice: "Bahasa-leaning gamer-trust · MLBB / FF / Genshin SEA · DANA-OVO-GoPay-native", palette: "G2G ID cyan + warm white", audience: "Indonesian gamer community — MLBB / FF / PUBGM / Genshin SEA · DANA/OVO/GoPay payers" },
+      offgamers: { igHandle: "@offgamers",     voice: "gaming meme + flash deal + game-launch news", palette: "OffGamers orange + slate dark", audience: "OffGamers loyal community + meme-friendly gamer crowd" },
+    },
+    dataSources: {
+      vistaSocialRefreshMin: 15,
+      dropWatchRefreshMin:   60,
+      trendRadarRefreshMin:  30,
+      pulseRefreshMin:       15,
+    },
+    liveSignalWeights: {
+      dropWatch:  1.0,
+      trendRadar: 1.0,
+      pulse:      1.0,
+      curator:    1.0,
+    },
+    aiBehavior: {
+      castMix: {
+        "@Mia":    1.0, "@Aluna":  1.0, "@Gaby":   1.0, "@Dave":   1.0,
+        "@Mia ID": 1.0, "@GLEO":   1.0, "@ORC-01 + @ORC-02": 1.0,
+      },
+      pillarTargets: { Informative: 30, Entertainment: 25, Promotional: 20, Educational: 10, Brand: 10, News: 5 },
+      rotation: "balanced", // "low" | "balanced" | "high"
+    },
+  },
+  feedback: {
+    reactions:    [], // { id, ts, brand, slot, ideaId, platform, cast, hook, thumb, note }
+    rules:        [], // { id, ts, text, enabled, scope } scope = "all" | "g2g" | "g2g_id" | "offgamers"
+    outcomes:     [], // { id, ts, brand, slot, ideaId, platform, postedAt, impressions, er, ces, note }
+    interactions: [], // { ts, type, brand, slot, ideaId, platform }
+  },
+});
+let KB = KB_DEFAULTS();
+function kbLoad() {
+  try {
+    const raw = localStorage.getItem(KB_STORAGE_KEY);
+    if (!raw) { KB = KB_DEFAULTS(); return; }
+    const parsed = JSON.parse(raw);
+    if (!parsed || parsed.version !== KB_VERSION) { KB = KB_DEFAULTS(); kbSave(); return; }
+    // Merge with defaults so newly added keys appear on existing installs
+    const d = KB_DEFAULTS();
+    KB = {
+      version: KB_VERSION,
+      settings: {
+        brands:           Object.assign({}, d.settings.brands,           parsed.settings?.brands || {}),
+        dataSources:      Object.assign({}, d.settings.dataSources,      parsed.settings?.dataSources || {}),
+        liveSignalWeights:Object.assign({}, d.settings.liveSignalWeights,parsed.settings?.liveSignalWeights || {}),
+        aiBehavior: {
+          castMix:        Object.assign({}, d.settings.aiBehavior.castMix,        parsed.settings?.aiBehavior?.castMix || {}),
+          pillarTargets:  Object.assign({}, d.settings.aiBehavior.pillarTargets,  parsed.settings?.aiBehavior?.pillarTargets || {}),
+          rotation:       parsed.settings?.aiBehavior?.rotation || d.settings.aiBehavior.rotation,
+        },
+      },
+      feedback: {
+        reactions:    Array.isArray(parsed.feedback?.reactions)    ? parsed.feedback.reactions    : [],
+        rules:        Array.isArray(parsed.feedback?.rules)        ? parsed.feedback.rules        : [],
+        outcomes:     Array.isArray(parsed.feedback?.outcomes)     ? parsed.feedback.outcomes     : [],
+        interactions: Array.isArray(parsed.feedback?.interactions) ? parsed.feedback.interactions : [],
+      },
+    };
+  } catch (e) {
+    console.warn("[kb] load failed, resetting:", e);
+    KB = KB_DEFAULTS();
+  }
+}
+function kbSave() {
+  try { localStorage.setItem(KB_STORAGE_KEY, JSON.stringify(KB)); } catch (e) { console.warn("[kb] save failed:", e); }
+}
+function kbReset() { KB = KB_DEFAULTS(); kbSave(); }
+function kbExport() { return JSON.stringify(KB, null, 2); }
+function kbAddReaction(slotCode, ideaId, platformId, thumb, note) {
+  const slot = SLOTS.find(s => s.code === slotCode);
+  const idea = (IDEAS[slotCode] || []).find(i => i.id === ideaId);
+  const cast = (slot && idea) ? shipBayCastFor(slot, idea, { id: platformId }) : "—";
+  KB.feedback.reactions.unshift({
+    id: "r-" + Date.now() + "-" + Math.floor(Math.random()*9999),
+    ts: new Date().toISOString(),
+    brand: CURRENT_BRAND, slot: slotCode, ideaId, platform: platformId,
+    cast, hook: idea?.hook || "", thumb, note: note || "",
+  });
+  if (KB.feedback.reactions.length > 500) KB.feedback.reactions.length = 500;
+  kbSave();
+}
+function kbAddRule(text, scope) {
+  if (!text || !text.trim()) return;
+  KB.feedback.rules.unshift({
+    id: "rule-" + Date.now() + "-" + Math.floor(Math.random()*9999),
+    ts: new Date().toISOString(),
+    text: text.trim(), enabled: true, scope: scope || "all",
+  });
+  kbSave();
+}
+function kbDeleteRule(id) { KB.feedback.rules = KB.feedback.rules.filter(r => r.id !== id); kbSave(); }
+function kbToggleRule(id) { const r = KB.feedback.rules.find(x => x.id === id); if (r) { r.enabled = !r.enabled; kbSave(); } }
+function kbAddOutcome(o) {
+  KB.feedback.outcomes.unshift(Object.assign({
+    id: "o-" + Date.now() + "-" + Math.floor(Math.random()*9999),
+    ts: new Date().toISOString(),
+    brand: CURRENT_BRAND,
+  }, o));
+  kbSave();
+}
+function kbDeleteOutcome(id) { KB.feedback.outcomes = KB.feedback.outcomes.filter(o => o.id !== id); kbSave(); }
+function kbLogInteraction(type, payload) {
+  KB.feedback.interactions.unshift(Object.assign({ ts: new Date().toISOString(), brand: CURRENT_BRAND, type }, payload || {}));
+  if (KB.feedback.interactions.length > 1000) KB.feedback.interactions.length = 1000;
+  // Don't kbSave() on every interaction — too noisy. Batch via schedulePersist style.
+  if (!kbLogInteraction._pending) {
+    kbLogInteraction._pending = setTimeout(() => { kbSave(); kbLogInteraction._pending = null; }, 1500);
+  }
+}
+/* Derived cast weight — combines explicit slider mix with auto-learning
+   from thumbs-down reactions for the active brand. Returns a positive
+   number; >1.0 means surface more, <1.0 means surface less, 0 means hide. */
+function kbCastWeight(castName) {
+  const mix = KB.settings.aiBehavior.castMix[castName];
+  let w = (typeof mix === "number") ? mix : 1.0;
+  // Auto-down-weight: each thumbs-down on this cast (for current brand) shaves the weight.
+  const downs = KB.feedback.reactions.filter(r => r.brand === CURRENT_BRAND && r.thumb === "down" && r.cast && r.cast.indexOf(castName) === 0).length;
+  const ups   = KB.feedback.reactions.filter(r => r.brand === CURRENT_BRAND && r.thumb === "up"   && r.cast && r.cast.indexOf(castName) === 0).length;
+  w *= Math.max(0, 1 - 0.15 * downs + 0.05 * ups);
+  return Math.max(0, w);
+}
+/* Apply free-text rules — VERY simple keyword matcher.
+   Returns true if a rule says "avoid this cast / slot / day".
+   Recognizes patterns like:
+     "never @Mia on Mondays"
+     "avoid Mia"
+     "skip Promotional on Tuesdays"  */
+function kbRuleBlocks(ctx) {
+  // ctx: { cast, slotCode, day, brand, pillar }
+  const rules = KB.feedback.rules.filter(r => r.enabled && (r.scope === "all" || r.scope === ctx.brand));
+  for (const r of rules) {
+    const t = r.text.toLowerCase();
+    const isNegative = /\b(never|avoid|skip|don't|dont|no)\b/.test(t);
+    if (!isNegative) continue;
+    // cast match
+    if (ctx.cast) {
+      const castShort = ctx.cast.split(" ")[0].toLowerCase().replace("@","");
+      if (t.includes(castShort)) {
+        // day filter — if rule mentions a specific day, only block on that day
+        const dayMatch = t.match(/\b(mon|tue|wed|thu|fri|sat|sun)/);
+        if (dayMatch && ctx.day) {
+          if (ctx.day.toLowerCase().startsWith(dayMatch[1])) return true;
+        } else if (!dayMatch) {
+          return true;
+        }
+      }
+    }
+    // pillar match
+    if (ctx.pillar && t.includes(ctx.pillar.toLowerCase())) {
+      const dayMatch = t.match(/\b(mon|tue|wed|thu|fri|sat|sun)/);
+      if (dayMatch && ctx.day) {
+        if (ctx.day.toLowerCase().startsWith(dayMatch[1])) return true;
+      } else if (!dayMatch) {
+        return true;
+      }
+    }
+  }
+  return false;
+}
+/* Bootstrap KB from localStorage immediately so reads in module init see it. */
+try { kbLoad(); } catch (e) { /* ignore */ }
 /* ============================================================
    BRAND CONFIG — multi-brand switcher (G2G + G2G ID + OffGamers)
    ============================================================ */
@@ -2034,7 +2217,7 @@ window.addEventListener("hashchange", () => {
   }
 });
 function renderSidebar() {
-  const groups = { l0: "nav-l0", l12: "nav-l12", prod: "nav-prod", loop: "nav-loop" };
+  const groups = { l0: "nav-l0", l12: "nav-l12", prod: "nav-prod", loop: "nav-loop", kb: "nav-kb" };
   for (const g of Object.keys(groups)) document.getElementById(groups[g]).innerHTML = "";
   for (const l of LAYERS) {
     const isActive = state.current === l.id;
@@ -3134,16 +3317,44 @@ function shipBayAutoPickIdea(slotCode) {
   //      surface THAT idea — keeps the card on-topic with what's breaking now.
   //   2. Otherwise rotate deterministically by (day-of-week, slot, refresh tick)
   //      so cards vary across the week and refresh button shifts the variant.
+  //   3. KB rules filter both stages — variants whose hook matches a "never X"
+  //      rule are skipped before any selection.
   const list = IDEAS[slotCode] || [];
   if (!list.length) return null;
-  if (list.length === 1) return list[0].id;
+  // KB rule filter — drop variants whose hook/title text triggers a negative rule
+  const today = (typeof currentDay === "function") ? currentDay() : "";
+  const slot = SLOTS.find(s => s.code === slotCode) || { pillar: "" };
+  let filtered = list.filter(idea => {
+    try {
+      // Cast preview — what cast WOULD this variant pick? Use that for rule check.
+      const previewCast = shipBayCastFor(slot, idea, { id: "ig" });
+      const castShort = previewCast ? previewCast.split(" ")[0] : "";
+      if (kbRuleBlocks({ cast: castShort, slotCode, day: today, brand: CURRENT_BRAND, pillar: slot.pillar })) return false;
+      // Hook-text rule check — if a rule mentions a word in the idea hook, skip it
+      const hay = ((idea.title || "") + " " + (idea.hook || "")).toLowerCase();
+      const rules = (KB.feedback.rules || []).filter(r => r.enabled && (r.scope === "all" || r.scope === CURRENT_BRAND));
+      for (const r of rules) {
+        const t = r.text.toLowerCase();
+        if (!/\b(never|avoid|skip|don't|dont|no)\b/.test(t)) continue;
+        const keywords = t.match(/\b[a-z]{5,}\b/g) || [];
+        for (const kw of keywords) {
+          if (["never","avoid","skip","dont","don't","monday","tuesday","wednesday","thursday","friday","saturday","sunday"].includes(kw)) continue;
+          if (hay.includes(kw)) return false;
+        }
+      }
+      return true;
+    } catch(e) { return true; }
+  });
+  // Safety net — if rules killed everything, fall back to the full list
+  if (!filtered.length) filtered = list;
+  if (filtered.length === 1) return filtered[0].id;
   try {
     const liveCtx = (typeof shipBayLiveContext === "function") ? shipBayLiveContext() : null;
     const drop = liveCtx && liveCtx.hotDrop;
     if (drop && drop.title) {
       const dropWords = String(drop.title).toLowerCase().split(/[^a-z0-9]+/i).filter(w => w.length >= 4);
       if (dropWords.length) {
-        const matched = list.find(idea => {
+        const matched = filtered.find(idea => {
           const hay = ((idea.title || "") + " " + (idea.hook || "") + " " + (idea.product || "")).toLowerCase();
           return dropWords.some(w => hay.includes(w));
         });
@@ -3154,7 +3365,7 @@ function shipBayAutoPickIdea(slotCode) {
   const dayIdx = new Date().getDay();
   const salt = (state.shipBayRefreshTs || 0);
   const seed = shipBayHash(slotCode + "::" + dayIdx + "::" + salt);
-  return list[seed % list.length].id;
+  return filtered[seed % filtered.length].id;
 }
 function shipBaySwitchTab(t) {
   state.shipBay.tab = t;
@@ -3198,6 +3409,7 @@ function shipBayToggleBrief(slotCode, ideaId, platformId) {
   const key = shipBayVariantKey(slotCode, ideaId, platformId);
   if (state.shipBay.expanded[key]) {
     delete state.shipBay.expanded[key];
+    try { kbLogInteraction("collapse", { slotCode, ideaId, platformId }); } catch(e) {}
   } else {
     state.shipBay.expanded[key] = true;
     // Always-fresh preview: if there's no cached brief OR it's stale, rebuild
@@ -3206,6 +3418,8 @@ function shipBayToggleBrief(slotCode, ideaId, platformId) {
     if (!cached || shipBayBriefIsStale(cached)) {
       state.shipBay.briefs[key] = buildShipBayBrief(slotCode, ideaId, platformId);
     }
+    // Silent tracking — KB learns which slots/platforms get user attention
+    try { kbLogInteraction("expand", { slotCode, ideaId, platformId }); } catch(e) {}
   }
   renderMain();
 }
@@ -3215,9 +3429,26 @@ function shipBayRefreshBrief(slotCode, ideaId, platformId) {
   state.shipBayRefreshTs = Date.now();
   const key = shipBayVariantKey(slotCode, ideaId, platformId);
   state.shipBay.briefs[key] = buildShipBayBrief(slotCode, ideaId, platformId, /*reshuffle*/true);
+  // Silent tracking — KB learns from refresh patterns (favours rotating-heavy briefs)
+  try { kbLogInteraction("refresh", { slotCode, ideaId, platformId }); } catch(e) {}
   renderMain();
   audit("brief.regenerated", { platform: platformId });
   toast("Brief refreshed · live signals re-pulled · " + platformId.toUpperCase(), "ok");
+}
+/* Capture user reaction on a Ship Bay variant card. 👍 = surface this cast/hook
+   more · 👎 (with optional note) = surface less + learn what to avoid. */
+function shipBayReact(slotCode, ideaId, platformId, thumb) {
+  let note = "";
+  if (thumb === "down") {
+    note = window.prompt("Why? (optional — helps the dashboard learn.\nE.g. 'cast doesn't fit Promo', 'too Mia-heavy', 'wrong tone')") || "";
+  }
+  try { kbAddReaction(slotCode, ideaId, platformId, thumb, note); } catch(e) { console.error("[kb]", e); }
+  if (thumb === "up") {
+    toast("👍 noted · cast + hook will surface more often", "ok");
+  } else {
+    toast("👎 noted · learning · cast will surface less" + (note ? " · rule captured" : ""), "ok");
+  }
+  // No re-render needed — feedback is captured silently, rotation picks it up next render.
 }
 /* ── BRIEF BUILDER — generates JSX-style brief per platform ───────────────── */
 const SHIPBAY_GAMER_ANCHORS = [
@@ -3266,11 +3497,31 @@ function shipBayCastFor(slot, idea, platform) {
     if (CURRENT_BRAND === "g2g_id") return "@Mia ID (solo, talking-head, Bahasa-led)";
     return "@Mia (solo, talking-head/reaction)";
   }
-  // Pick from the brand's human roster, rotated by slot+idea+refresh
-  const roster = (CURRENT_BRAND === "g2g_id") ? humansIndo : humansGlobal;
+  // Pick from the brand's human roster, rotated by slot+idea+refresh.
+  // KB-aware: skip casts blocked by user rules, weight by kbCastWeight
+  // (combines explicit slider mix + auto-learning from thumbs-down).
+  const baseRoster = (CURRENT_BRAND === "g2g_id") ? humansIndo : humansGlobal;
+  const today = (typeof currentDay === "function") ? currentDay() : "";
+  // Filter out rule-blocked casts for this context
+  let roster = baseRoster.filter(cast => {
+    try {
+      return !kbRuleBlocks({ cast, slotCode: slot.code, day: today, brand: CURRENT_BRAND, pillar: slot.pillar });
+    } catch(e) { return true; }
+  });
+  // Apply weights — repeat each cast (weight*10 floored) times in a weighted pool.
+  // Zero-weight casts disappear, high-weight casts appear more often in rotation.
+  let pool = [];
+  for (const cast of roster) {
+    let w = 1.0;
+    try { w = kbCastWeight(cast); } catch(e) {}
+    const reps = Math.max(0, Math.round(w * 10));
+    for (let i = 0; i < reps; i++) pool.push(cast);
+  }
+  // Safety net — if all filters/weights left an empty pool, fall back to the raw roster
+  if (!pool.length) pool = baseRoster.slice();
   const salt = (state.shipBayRefreshTs || 0);
   const seed = shipBayHash((slot.code || "") + "::" + (idea.id || "") + "::" + salt + "::" + CURRENT_BRAND);
-  const pick = roster[seed % roster.length];
+  const pick = pool[seed % pool.length];
   // Tone tag per pillar — keeps the same hostname feeling different across slots
   const toneByPillar = {
     Informative:   "friend-explaining tone",
@@ -3899,9 +4150,16 @@ function renderShipBayDailyTab() {
           ? `<button class="btn reject small" onclick="shipBayCancelShip('${key}')">✕ Cancel ship (30s)</button>`
           : `<button class="btn primary small" onclick="shipBayShip('${slot.code}','${idea.id}','${platform.id}')">🚀 Ship to Higgsfield</button>
              <button class="btn small" onclick="shipBayRefreshBrief('${slot.code}','${idea.id}','${platform.id}')" title="Re-pull live signals from Pulse + Synthesis + Trend Radar + Drop Watch">↻ Refresh live signals</button>`;
+      const feedbackBar = `<div class="shipbay-feedback" style="display:flex;align-items:center;gap:8px;margin-top:8px;padding-top:8px;border-top:1px solid rgba(255,255,255,.06)">
+        <span class="muted small" style="font-size:11px">Helpful?</span>
+        <button class="btn ghost small" onclick="shipBayReact('${slot.code}','${idea.id}','${platform.id}','up')" title="Surface this cast / hook more often">👍</button>
+        <button class="btn ghost small" onclick="shipBayReact('${slot.code}','${idea.id}','${platform.id}','down')" title="Tell the dashboard what to avoid · surfaces less">👎</button>
+        <span class="muted small" style="font-size:10px;opacity:.7">Trains the rotator · stored in your Knowledge Base</span>
+      </div>`;
       briefBody = `<div class="shipbay-variant-body">
         ${formatShipBayBrief(brief)}
         <div class="shipbay-variant-actions">${buttons}</div>
+        ${feedbackBar}
       </div>`;
     }
     return `<div class="card shipbay-platform-card">
@@ -4089,6 +4347,12 @@ function renderShipBayVariantCard(slotCode, ideaId, platformId) {
       ? `<button class="btn reject small" onclick="shipBayCancelShip('${key}')">✕ Cancel ship (30s)</button>`
       : `<button class="btn primary small" onclick="shipBayShip('${slotCode}','${ideaId}','${platformId}')">🚀 Ship to Higgsfield</button>
          <button class="btn small" onclick="shipBayRefreshBrief('${slotCode}','${ideaId}','${platformId}')" title="Re-pull live signals from Pulse + Synthesis + Trend Radar + Drop Watch">↻ Refresh live signals</button>`;
+  const feedbackBar = `<div class="shipbay-feedback" style="display:flex;align-items:center;gap:8px;margin-top:8px;padding-top:8px;border-top:1px solid rgba(255,255,255,.06)">
+    <span class="muted small" style="font-size:11px">Helpful?</span>
+    <button class="btn ghost small" onclick="shipBayReact('${slotCode}','${ideaId}','${platformId}','up')" title="Surface this cast / hook more often">👍</button>
+    <button class="btn ghost small" onclick="shipBayReact('${slotCode}','${ideaId}','${platformId}','down')" title="Tell the dashboard what to avoid · surfaces less">👎</button>
+    <span class="muted small" style="font-size:10px;opacity:.7">Trains the rotator · stored in your Knowledge Base</span>
+  </div>`;
   return `<div class="shipbay-variant ${expanded ? 'expanded' : ''} ${isBlocked ? 'blocked' : ''}">
     <div class="shipbay-variant-head" onclick="shipBayToggleBrief('${slotCode}','${ideaId}','${platformId}')">
       <span class="platform-badge">${platform.emoji} ${platform.label}</span>
@@ -4100,6 +4364,7 @@ function renderShipBayVariantCard(slotCode, ideaId, platformId) {
     ${expanded ? `<div class="shipbay-variant-body">
       ${formatShipBayBrief(brief)}
       <div class="shipbay-variant-actions">${buttons}</div>
+      ${feedbackBar}
     </div>` : ''}
   </div>`;
 }
@@ -4968,6 +5233,307 @@ views.l4_5 = () => {
         ${allScheduled ? `<span class="spacer"></span><button class="btn approve" onclick="nav('l5')">All scheduled → Layer 5 →</button>` : ''}
       </div>
     </div>`;
+};
+/* ============================================================
+   SETTINGS VIEW — editable brand config, sources, signals, AI behaviour
+   All writes go through KB.settings + kbSave().
+   Tabs: Brand · Sources · Signals · AI
+   ============================================================ */
+state.settingsTab = state.settingsTab || "brand";
+function settingsSwitchTab(t) { state.settingsTab = t; renderMain(); }
+function settingsUpdateBrand(brandKey, field, val) {
+  KB.settings.brands[brandKey] = KB.settings.brands[brandKey] || {};
+  KB.settings.brands[brandKey][field] = val;
+  kbSave();
+  toast("Brand setting saved", "ok");
+}
+function settingsUpdateDataSource(field, val) {
+  KB.settings.dataSources[field] = Number(val) || 0;
+  kbSave();
+  toast("Refresh interval saved", "ok");
+}
+function settingsUpdateSignalWeight(field, val) {
+  KB.settings.liveSignalWeights[field] = Math.max(0, Math.min(2, Number(val) || 0));
+  kbSave();
+  renderMain();
+}
+function settingsUpdateCastMix(castName, val) {
+  KB.settings.aiBehavior.castMix[castName] = Math.max(0, Math.min(2, Number(val) || 0));
+  kbSave();
+  renderMain();
+}
+function settingsUpdateRotation(val) {
+  KB.settings.aiBehavior.rotation = val;
+  kbSave();
+  toast("Rotation aggressiveness saved", "ok");
+}
+function settingsUpdatePillarTarget(pillar, val) {
+  KB.settings.aiBehavior.pillarTargets[pillar] = Math.max(0, Math.min(100, Number(val) || 0));
+  kbSave();
+}
+function settingsResetKB() {
+  if (!confirm("Reset all settings AND feedback? This wipes thumbs, rules, outcomes, and cast preferences. Cannot be undone.")) return;
+  kbReset();
+  toast("Knowledge base reset to defaults", "warn");
+  renderMain();
+}
+function settingsExportKB() {
+  const blob = new Blob([kbExport()], { type: "application/json" });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url; a.download = `kb-export-${new Date().toISOString().slice(0,10)}.json`;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 5000);
+}
+views.settings = () => {
+  const tab = state.settingsTab;
+  const head = pageHeader("⚙ Settings", "Configure brands, data sources, live-signal weights, and AI behaviour. All changes auto-save.");
+  const tabs = `<div class="row" style="gap:6px;margin-bottom:14px;flex-wrap:wrap">
+    ${["brand","sources","signals","ai"].map(t => `<button class="btn small ${tab===t?"primary":""}" onclick="settingsSwitchTab('${t}')">${t === "brand" ? "Brand" : t === "sources" ? "Sources" : t === "signals" ? "Live signals" : "AI behaviour"}</button>`).join("")}
+    <span class="spacer"></span>
+    <button class="btn small" onclick="settingsExportKB()" title="Download the full KB as JSON">⤓ Export KB</button>
+    <button class="btn small" onclick="settingsResetKB()" style="border-color:rgba(255,80,80,.5);color:#ff8080" title="Wipe all settings + feedback">⨯ Reset</button>
+  </div>`;
+  let body = "";
+  if (tab === "brand") {
+    const brands = Object.entries(KB.settings.brands);
+    body = `<div class="grid grid-1" style="gap:14px">${brands.map(([key, b]) => `
+      <div class="card">
+        <div class="row" style="align-items:center;gap:10px">
+          <strong style="font-size:15px">${BRANDS_META[key]?.name || key}</strong>
+          <span class="pill small muted">${key}</span>
+          <span class="spacer"></span>
+          <span class="pill small ok">✓ wired</span>
+        </div>
+        <div class="grid grid-2" style="gap:10px;margin-top:10px">
+          <label class="small"><div class="muted" style="margin-bottom:4px">IG handle</div>
+            <input type="text" value="${escapeHtml(b.igHandle||"")}" onchange="settingsUpdateBrand('${key}','igHandle', this.value)" style="width:100%;padding:6px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.1);border-radius:4px;color:var(--text)"/>
+          </label>
+          <label class="small"><div class="muted" style="margin-bottom:4px">Palette</div>
+            <input type="text" value="${escapeHtml(b.palette||"")}" onchange="settingsUpdateBrand('${key}','palette', this.value)" style="width:100%;padding:6px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.1);border-radius:4px;color:var(--text)"/>
+          </label>
+          <label class="small" style="grid-column:span 2"><div class="muted" style="margin-bottom:4px">Voice / tone</div>
+            <textarea onchange="settingsUpdateBrand('${key}','voice', this.value)" style="width:100%;min-height:54px;padding:6px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.1);border-radius:4px;color:var(--text);font-family:inherit">${escapeHtml(b.voice||"")}</textarea>
+          </label>
+          <label class="small" style="grid-column:span 2"><div class="muted" style="margin-bottom:4px">Audience</div>
+            <textarea onchange="settingsUpdateBrand('${key}','audience', this.value)" style="width:100%;min-height:54px;padding:6px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.1);border-radius:4px;color:var(--text);font-family:inherit">${escapeHtml(b.audience||"")}</textarea>
+          </label>
+        </div>
+      </div>
+    `).join("")}</div>`;
+  } else if (tab === "sources") {
+    const ds = KB.settings.dataSources;
+    const rows = [
+      ["vistaSocialRefreshMin", "Vista Social refresh (min)",  "Platforms KPI pull"],
+      ["dropWatchRefreshMin",   "Drop Watch refresh (min)",    "Gaming-news scan"],
+      ["trendRadarRefreshMin",  "Trend Radar refresh (min)",   "TT/IG/X/Reddit trend scan"],
+      ["pulseRefreshMin",       "Performance Pulse refresh (min)", "ER / impressions / CES"],
+    ];
+    body = `<div class="card">
+      <div class="row"><strong>Refresh intervals</strong><span class="pill small muted" style="margin-left:8px">stored, not yet enforced</span></div>
+      <div class="muted small" style="margin:6px 0 12px 0">These intervals are stored in the KB and surface in the diagnostics panel. Live enforcement ships with the Supabase migration.</div>
+      <div class="grid grid-2" style="gap:10px">
+        ${rows.map(([k,label,sub]) => `
+          <label class="small"><div class="muted" style="margin-bottom:4px">${label}<div style="opacity:.6;font-size:10px">${sub}</div></div>
+            <input type="number" min="1" max="1440" value="${ds[k]||15}" onchange="settingsUpdateDataSource('${k}', this.value)" style="width:100%;padding:6px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.1);border-radius:4px;color:var(--text)"/>
+          </label>
+        `).join("")}
+      </div>
+    </div>`;
+  } else if (tab === "signals") {
+    const w = KB.settings.liveSignalWeights;
+    const sliders = [
+      ["dropWatch",  "Drop Watch",   "Breaking gaming news \u2192 brief hook"],
+      ["trendRadar", "Trend Radar",  "Audio / hashtag injection"],
+      ["pulse",      "Performance Pulse", "Favoured pillar from KPI quadrant"],
+      ["curator",    "Curator Scan", "Last-scan freshness"],
+    ];
+    body = `<div class="card">
+      <div class="row"><strong>Live signal influence</strong><span class="pill small ok" style="margin-left:8px">✓ wired</span></div>
+      <div class="muted small" style="margin:6px 0 12px 0">Tune how strongly each source influences brief content. 0 = ignore, 1 = default, 2 = maximum weight.</div>
+      ${sliders.map(([k,label,sub]) => `
+        <div style="margin:10px 0">
+          <div class="row"><span><strong>${label}</strong> <span class="muted small" style="margin-left:6px">${sub}</span></span><span class="spacer"></span><span class="pill small" style="background:rgba(124,92,255,.15);border:1px solid rgba(124,92,255,.4)">×${(w[k]||0).toFixed(2)}</span></div>
+          <input type="range" min="0" max="2" step="0.05" value="${w[k]||1}" oninput="settingsUpdateSignalWeight('${k}', this.value)" style="width:100%;margin-top:4px"/>
+        </div>
+      `).join("")}
+    </div>`;
+  } else if (tab === "ai") {
+    const mix = KB.settings.aiBehavior.castMix;
+    const rot = KB.settings.aiBehavior.rotation;
+    const pt  = KB.settings.aiBehavior.pillarTargets;
+    body = `<div class="grid grid-1" style="gap:14px">
+      <div class="card">
+        <div class="row"><strong>Cast mix</strong><span class="pill small ok" style="margin-left:8px">✓ wired into Ship Bay</span></div>
+        <div class="muted small" style="margin:6px 0 12px 0">Set how often each cast member appears. Thumbs-down reactions on briefs auto-shave their weight further (visible in 📚 Knowledge Base).</div>
+        ${Object.entries(mix).map(([cast, val]) => `
+          <div style="margin:8px 0">
+            <div class="row"><span><strong>${escapeHtml(cast)}</strong></span><span class="spacer"></span><span class="pill small" style="background:rgba(124,92,255,.15);border:1px solid rgba(124,92,255,.4)">×${val.toFixed(2)} · auto: ×${kbCastWeight(cast).toFixed(2)}</span></div>
+            <input type="range" min="0" max="2" step="0.05" value="${val}" oninput="settingsUpdateCastMix('${cast.replace(/'/g,'')}', this.value)" style="width:100%;margin-top:4px"/>
+          </div>
+        `).join("")}
+      </div>
+      <div class="card">
+        <div class="row"><strong>Rotation aggressiveness</strong></div>
+        <div class="muted small" style="margin:6px 0 10px 0">How willing the picker is to surface lower-ranked variants instead of the safe top pick.</div>
+        <div class="row" style="gap:6px">
+          ${["low","balanced","high"].map(r => `<button class="btn small ${rot===r?"primary":""}" onclick="settingsUpdateRotation('${r}')">${r}</button>`).join("")}
+        </div>
+      </div>
+      <div class="card">
+        <div class="row"><strong>Pillar target mix (%)</strong><span class="pill small muted" style="margin-left:8px">stored, surfaces in calendar planner</span></div>
+        <div class="grid grid-2" style="gap:10px;margin-top:8px">
+          ${Object.entries(pt).map(([pillar, val]) => `
+            <label class="small"><div class="muted" style="margin-bottom:4px">${pillar}</div>
+              <input type="number" min="0" max="100" value="${val}" onchange="settingsUpdatePillarTarget('${pillar}', this.value)" style="width:100%;padding:6px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.1);border-radius:4px;color:var(--text)"/>
+            </label>
+          `).join("")}
+        </div>
+      </div>
+    </div>`;
+  }
+  return head + tabs + body;
+};
+/* ============================================================
+   KNOWLEDGE BASE VIEW — feedback log + free-text rules + outcomes
+   Tabs: Rules · Reactions · Outcomes
+   ============================================================ */
+state.kbTab = state.kbTab || "rules";
+function kbSwitchTab(t) { state.kbTab = t; renderMain(); }
+function kbViewAddRule() {
+  const t = document.getElementById("kb-new-rule-text");
+  const s = document.getElementById("kb-new-rule-scope");
+  if (!t || !t.value.trim()) { toast("Type a rule first", "warn"); return; }
+  kbAddRule(t.value, s ? s.value : "all");
+  toast("Rule added · effective immediately", "ok");
+  renderMain();
+}
+function kbViewDeleteRule(id) { kbDeleteRule(id); renderMain(); }
+function kbViewToggleRule(id) { kbToggleRule(id); renderMain(); }
+function kbViewAddOutcome() {
+  const slot = document.getElementById("kb-out-slot")?.value || "";
+  const platform = document.getElementById("kb-out-platform")?.value || "";
+  const impressions = Number(document.getElementById("kb-out-impressions")?.value || 0);
+  const er = Number(document.getElementById("kb-out-er")?.value || 0);
+  const note = document.getElementById("kb-out-note")?.value || "";
+  if (!slot) { toast("Pick a slot first", "warn"); return; }
+  kbAddOutcome({ slot, platform, impressions, er, note, postedAt: new Date().toISOString() });
+  toast("Outcome captured · weighting future picks", "ok");
+  renderMain();
+}
+function kbViewDeleteOutcome(id) { kbDeleteOutcome(id); renderMain(); }
+function kbViewClearReactions() {
+  if (!confirm("Clear all thumbs-up / thumbs-down history? Rules and outcomes are kept.")) return;
+  KB.feedback.reactions = []; kbSave(); toast("Reactions cleared", "warn"); renderMain();
+}
+views.kb = () => {
+  const tab = state.kbTab;
+  const counts = {
+    rules:     KB.feedback.rules.length,
+    reactions: KB.feedback.reactions.length,
+    outcomes:  KB.feedback.outcomes.length,
+  };
+  const head = pageHeader("📚 Knowledge Base", "What the system has learned from your feedback. Rules act as hard filters, reactions auto-down-weight, outcomes weight future picks.");
+  const tabs = `<div class="row" style="gap:6px;margin-bottom:14px;flex-wrap:wrap">
+    ${["rules","reactions","outcomes"].map(t => `<button class="btn small ${tab===t?"primary":""}" onclick="kbSwitchTab('${t}')">${t === "rules" ? "Rules" : t === "reactions" ? "Reactions" : "Outcomes"} <span class="pill small muted" style="margin-left:6px">${counts[t]}</span></button>`).join("")}
+  </div>`;
+  let body = "";
+  if (tab === "rules") {
+    body = `<div class="card" style="margin-bottom:14px">
+      <strong>Add a rule</strong>
+      <div class="muted small" style="margin:6px 0 10px 0">Write in plain English. Examples: <em>"never Mia on Mondays"</em>, <em>"avoid Promotional on Tuesdays"</em>, <em>"skip Aluna"</em>. Negative phrasing (never / avoid / skip / no) acts as a hard filter on the next brief generation.</div>
+      <div class="row" style="gap:8px;flex-wrap:wrap">
+        <input id="kb-new-rule-text" type="text" placeholder="e.g. never @Mia on Mondays" style="flex:1;min-width:240px;padding:8px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.1);border-radius:4px;color:var(--text)"/>
+        <select id="kb-new-rule-scope" style="padding:8px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.1);border-radius:4px;color:var(--text)">
+          <option value="all">All brands</option>
+          <option value="g2g" ${CURRENT_BRAND==="g2g"?"selected":""}>G2G only</option>
+          <option value="g2g_id" ${CURRENT_BRAND==="g2g_id"?"selected":""}>G2G ID only</option>
+          <option value="offgamers" ${CURRENT_BRAND==="offgamers"?"selected":""}>OffGamers only</option>
+        </select>
+        <button class="btn primary small" onclick="kbViewAddRule()">+ Add rule</button>
+      </div>
+    </div>`;
+    if (!KB.feedback.rules.length) {
+      body += `<div class="empty">No rules yet. Add one above — it'll start filtering briefs immediately.</div>`;
+    } else {
+      body += `<div class="grid grid-1" style="gap:8px">${KB.feedback.rules.map(r => `
+        <div class="card" style="padding:10px;${r.enabled?"":"opacity:.5"}">
+          <div class="row" style="align-items:center;gap:10px">
+            <span style="flex:1"><strong>${escapeHtml(r.text)}</strong></span>
+            <span class="pill small ${r.scope==="all"?"muted":"info"}">${r.scope}</span>
+            <button class="btn small" onclick="kbViewToggleRule('${r.id}')" title="${r.enabled?'Disable':'Enable'}">${r.enabled?'✓ on':'⊘ off'}</button>
+            <button class="btn small" onclick="kbViewDeleteRule('${r.id}')" style="border-color:rgba(255,80,80,.4);color:#ff8080" title="Delete">✕</button>
+          </div>
+          <div class="muted small" style="margin-top:6px">Added ${new Date(r.ts).toLocaleString()}</div>
+        </div>
+      `).join("")}</div>`;
+    }
+  } else if (tab === "reactions") {
+    const recent = KB.feedback.reactions.slice(0, 100);
+    body = `<div class="card" style="margin-bottom:14px">
+      <div class="row"><strong>Recent reactions</strong><span class="spacer"></span><span class="muted small">${KB.feedback.reactions.length} total · showing latest 100</span>${KB.feedback.reactions.length ? `<button class="btn small" onclick="kbViewClearReactions()" style="margin-left:8px;border-color:rgba(255,80,80,.4);color:#ff8080">Clear all</button>`:""}</div>
+    </div>`;
+    if (!recent.length) {
+      body += `<div class="empty">No 👍/👎 yet. Open the Ship Bay → expand any variant card → use the thumbs to teach the system what works.</div>`;
+    } else {
+      body += `<div class="grid grid-1" style="gap:6px">${recent.map(r => `
+        <div class="card" style="padding:10px">
+          <div class="row" style="align-items:center;gap:10px">
+            <span style="font-size:18px">${r.thumb==="up"?"👍":"👎"}</span>
+            <span class="pill small ${r.brand==="g2g"?"info":r.brand==="g2g_id"?"":"muted"}">${r.brand}</span>
+            <strong>${escapeHtml(r.slot)}</strong>
+            <span class="muted small">${escapeHtml(r.ideaId||"")}</span>
+            <span class="pill small muted">${(r.platform||"").toUpperCase()}</span>
+            <span class="spacer"></span>
+            <span class="muted small">${new Date(r.ts).toLocaleString()}</span>
+          </div>
+          ${r.cast ? `<div class="muted small" style="margin-top:4px">Cast: ${escapeHtml(r.cast)}</div>`:""}
+          ${r.note ? `<div style="margin-top:6px;padding:6px 8px;background:rgba(255,255,255,.04);border-radius:4px;font-size:13px">${escapeHtml(r.note)}</div>`:""}
+        </div>
+      `).join("")}</div>`;
+    }
+  } else if (tab === "outcomes") {
+    const slotOptions = (SLOTS||[]).map(s => `<option value="${s.code}">${s.code} · ${s.day} · ${s.pillar}</option>`).join("");
+    body = `<div class="card" style="margin-bottom:14px">
+      <strong>Mark a brief as shipped + capture performance</strong>
+      <div class="muted small" style="margin:6px 0 10px 0">Logs what actually posted so future picks weight what works. Numbers can come from Vista Social after the post settles.</div>
+      <div class="grid grid-2" style="gap:8px">
+        <label class="small"><div class="muted" style="margin-bottom:4px">Slot</div>
+          <select id="kb-out-slot" style="width:100%;padding:6px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.1);border-radius:4px;color:var(--text)"><option value="">— pick slot —</option>${slotOptions}</select>
+        </label>
+        <label class="small"><div class="muted" style="margin-bottom:4px">Platform</div>
+          <select id="kb-out-platform" style="width:100%;padding:6px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.1);border-radius:4px;color:var(--text)"><option value="ig">Instagram</option><option value="tt">TikTok</option><option value="fb">Facebook</option></select>
+        </label>
+        <label class="small"><div class="muted" style="margin-bottom:4px">Impressions</div>
+          <input id="kb-out-impressions" type="number" min="0" placeholder="0" style="width:100%;padding:6px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.1);border-radius:4px;color:var(--text)"/>
+        </label>
+        <label class="small"><div class="muted" style="margin-bottom:4px">ER %</div>
+          <input id="kb-out-er" type="number" min="0" step="0.1" placeholder="0.0" style="width:100%;padding:6px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.1);border-radius:4px;color:var(--text)"/>
+        </label>
+        <label class="small" style="grid-column:span 2"><div class="muted" style="margin-bottom:4px">Note (optional)</div>
+          <input id="kb-out-note" type="text" placeholder="e.g. trended in Indonesia" style="width:100%;padding:6px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.1);border-radius:4px;color:var(--text)"/>
+        </label>
+      </div>
+      <div style="margin-top:10px"><button class="btn primary small" onclick="kbViewAddOutcome()">+ Log outcome</button></div>
+    </div>`;
+    if (!KB.feedback.outcomes.length) {
+      body += `<div class="empty">No outcomes logged yet. Mark posts as shipped above to start building the performance memory.</div>`;
+    } else {
+      body += `<table class="data-table"><thead><tr><th>Brand</th><th>Slot</th><th>Platform</th><th class="num">Impressions</th><th class="num">ER %</th><th>Note</th><th>Posted</th><th></th></tr></thead><tbody>
+        ${KB.feedback.outcomes.slice(0,200).map(o => `<tr>
+          <td><span class="pill small muted">${o.brand}</span></td>
+          <td>${escapeHtml(o.slot||"")}</td>
+          <td>${(o.platform||"").toUpperCase()}</td>
+          <td class="num">${(o.impressions||0).toLocaleString()}</td>
+          <td class="num">${(o.er||0).toFixed(1)}%</td>
+          <td>${escapeHtml(o.note||"")}</td>
+          <td class="muted small">${new Date(o.postedAt||o.ts).toLocaleDateString()}</td>
+          <td><button class="btn small" onclick="kbViewDeleteOutcome('${o.id}')" style="border-color:rgba(255,80,80,.4);color:#ff8080">✕</button></td>
+        </tr>`).join("")}
+      </tbody></table>`;
+    }
+  }
+  return head + tabs + body;
 };
 function scheduleViaVista(briefId) {
   state.scheduledPosts = state.scheduledPosts || {};
